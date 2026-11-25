@@ -14,7 +14,8 @@ export default async function ConsoliderPage() {
     orderBy: { name: "asc" },
   });
 
-  const CREDIT_TYPES = new Set(["NOTE_CREDIT", "REMISE", "AUTRE_CREDIT"]);
+  const DEBIT_TYPES = new Set(["NOTE_DEBIT", "AUTRE_CHARGE"]);
+  const CREDIT_TYPES = new Set(["NOTE_CREDIT", "REMISE", "AUTRE_CREDIT", "VERSEMENT", "CHEQUE", "VIREMENT", "DEPENSE"]);
 
   const rawClients = await db.clientCreditCompte.findMany({
     orderBy: { nom: "asc" },
@@ -32,12 +33,12 @@ export default async function ConsoliderPage() {
 
   const rows = rawClients.map((c, i) => {
     const soldeInitial = Number(c.soldeInitiaux[0]?.solde ?? 0);
-    const totalDebit = c.livraisons.reduce((s, l) => s + Number(l.montant), 0);
-    const totalCredit = c.mouvements.reduce((s, m) => {
-      const amount = Number(m.montant);
-      return CREDIT_TYPES.has(m.type) ? s + amount : s - amount;
-    }, 0);
-    const solde = soldeInitial + totalDebit - totalCredit;
+    const totalLivraisons = c.livraisons.reduce((s, l) => s + Number(l.montant), 0);
+    const debitMouvements = c.mouvements.filter((m) => DEBIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
+    const totalCredit = c.mouvements.filter((m) => CREDIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
+    // DÉBIT = Solde initial + Livraisons FCFA + Notes débit / Autres charges
+    const totalDebit = soldeInitial + totalLivraisons + debitMouvements;
+    const solde = totalDebit - totalCredit;
 
     // Volumes par carburant
     const volParFuel: Record<string, number> = {};

@@ -151,7 +151,7 @@ export function ConsoliderClient({ rows, fuels, annee }: Props) {
                 <th className="border border-gray-600 px-2 py-1.5" rowSpan={2}>N°</th>
                 <th className="border border-gray-600 px-2 py-1.5" rowSpan={2}>CLIENTS</th>
                 <th className="border border-gray-600 px-2 py-1.5" rowSpan={2}>TYPE</th>
-                <th className="border border-gray-600 px-2 py-1.5 bg-blue-800" colSpan={4}>SOLDES</th>
+                <th className="border border-gray-600 px-2 py-1.5 bg-blue-800" colSpan={3}>SOLDES</th>
                 <th className="border border-gray-600 px-2 py-1.5 bg-green-800" colSpan={3}>VOLUMES</th>
                 <th className="border border-gray-600 px-2 py-1.5 bg-orange-800" colSpan={4}>CONDITIONS</th>
                 <th className="border border-gray-600 px-2 py-1.5 bg-purple-800" colSpan={2}>STOCKS</th>
@@ -163,7 +163,6 @@ export function ConsoliderClient({ rows, fuels, annee }: Props) {
                 <th className="border border-gray-600 px-2 py-1.5" rowSpan={2}>DERNIÈRE<br/>LIVRAISON</th>
               </tr>
               <tr className="bg-gray-600 text-white text-center">
-                <th className="border border-gray-500 px-2 py-1 bg-blue-700">SOLDE<br/>INITIAL</th>
                 <th className="border border-gray-500 px-2 py-1 bg-blue-700">DÉBIT</th>
                 <th className="border border-gray-500 px-2 py-1 bg-blue-700">CRÉDIT</th>
                 <th className="border border-gray-500 px-2 py-1 bg-blue-700 font-bold">SOLDE</th>
@@ -185,7 +184,6 @@ export function ConsoliderClient({ rows, fuels, annee }: Props) {
               {/* Ligne TOTAUX */}
               <tr className="bg-gray-100 dark:bg-gray-800 font-bold text-xs">
                 <td className="border border-gray-200 dark:border-gray-700 px-2 py-1.5 text-center" colSpan={3}>TOTAUX</td>
-                <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(tot.soldeInitial)}</td>
                 <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(tot.debit)}</td>
                 <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(tot.credit)}</td>
                 <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums font-bold bg-blue-50 dark:bg-blue-900/20">{fmt(tot.solde)}</td>
@@ -229,7 +227,6 @@ export function ConsoliderClient({ rows, fuels, annee }: Props) {
                         }`}>{r.typeContrat}</span>
                       ) : "—"}
                     </td>
-                    <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(r.soldeInitial)}</td>
                     <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(r.totalDebit)}</td>
                     <td className="border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums">{fmt(r.totalCredit)}</td>
                     <td className={`border border-gray-200 dark:border-gray-700 px-2 py-1 text-right tabular-nums font-bold bg-blue-50/50 dark:bg-blue-900/10 ${soldeClass}`}>

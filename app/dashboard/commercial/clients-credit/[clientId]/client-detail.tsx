@@ -53,14 +53,19 @@ const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 const TYPE_LABELS: Record<string, string> = {
-  NOTE_DEBIT: "Note de débit",
-  NOTE_CREDIT: "Versement / Crédit",
+  VERSEMENT: "Versement (espèces)",
+  CHEQUE: "Chèque",
+  VIREMENT: "Virement bancaire",
+  DEPENSE: "Dépense / Remboursement",
+  NOTE_CREDIT: "Note de crédit",
   REMISE: "Remise",
-  AUTRE_CHARGE: "Autre charge",
   AUTRE_CREDIT: "Autre crédit",
+  NOTE_DEBIT: "Note de débit",
+  AUTRE_CHARGE: "Autre charge",
 };
 
-const CREDIT_TYPES = new Set(["NOTE_CREDIT", "REMISE", "AUTRE_CREDIT"]);
+const CREDIT_TYPES = new Set(["NOTE_CREDIT", "REMISE", "AUTRE_CREDIT", "VERSEMENT", "CHEQUE", "VIREMENT", "DEPENSE"]);
+const DEBIT_TYPES = new Set(["NOTE_DEBIT", "AUTRE_CHARGE"]);
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -79,11 +84,12 @@ export function ClientDetailPage({ client, soldeInitial, livraisons, mouvements,
 
   const soldeInit = Number(soldeInitial?.solde ?? 0);
   const totalLivraisons = livraisons.reduce((s, l) => s + Number(l.montant), 0);
-  const totalPaiements = mouvements.reduce((s, m) => {
-    const amt = Number(m.montant);
-    return CREDIT_TYPES.has(m.type) ? s + amt : s - amt;
-  }, 0);
-  const soldeCourant = soldeInit + totalLivraisons - totalPaiements;
+  const debitMouvements = mouvements.filter((m) => DEBIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
+  const totalPaiements = mouvements.filter((m) => CREDIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
+  // DÉBIT = Solde initial + Livraisons + Notes débit
+  // CRÉDIT = Versements + Chèques + Virements + Dépenses + Notes crédit + Remises
+  const totalDebit = soldeInit + totalLivraisons + debitMouvements;
+  const soldeCourant = totalDebit - totalPaiements;
 
   // Build chronological ledger (relevé)
   type LedgerEntry = {

@@ -92,6 +92,10 @@ enum MouvementCompteType {
   REMISE
   AUTRE_CHARGE
   AUTRE_CREDIT
+  VERSEMENT
+  CHEQUE
+  VIREMENT
+  DEPENSE
 }
 
 enum FraisType {
