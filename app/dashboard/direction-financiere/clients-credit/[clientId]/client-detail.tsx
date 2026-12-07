@@ -82,11 +82,13 @@ export function ClientDetailPage({ client, soldeInitial, livraisons, mouvements,
   const [activeTab, setActiveTab] = useState<"releve" | "livraisons" | "mouvements">("releve");
 
   const soldeInit = Number(soldeInitial?.solde ?? 0);
-  const totalLivraisons = livraisons.reduce((s, l) => s + Number(l.montant), 0);
+  const livraisonsDebit = livraisons.filter((l) => Number(l.montant) >= 0).reduce((s, l) => s + Number(l.montant), 0);
+  const livraisonsCredit = livraisons.filter((l) => Number(l.montant) < 0).reduce((s, l) => s + (-Number(l.montant)), 0);
   const debitMouvements = mouvements.filter((m) => ["NOTE_DEBIT", "AUTRE_CHARGE"].includes(m.type)).reduce((s, m) => s + Number(m.montant), 0);
   const totalPaiements = mouvements.filter((m) => CREDIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
-  const totalDebit = soldeInit + totalLivraisons + debitMouvements;
-  const soldeCourant = totalDebit - totalPaiements;
+  const totalDebit = soldeInit + livraisonsDebit + debitMouvements;
+  const totalCredit = livraisonsCredit + totalPaiements;
+  const soldeCourant = totalDebit - totalCredit;
 
   // Build chronological ledger (relevé)
   type LedgerEntry = {
@@ -110,12 +112,14 @@ export function ClientDetailPage({ client, soldeInitial, livraisons, mouvements,
   for (const item of all) {
     if (item.kind === "livraison") {
       const l = item.data as LivraisonRow;
-      running += Number(l.montant);
+      const amt = Number(l.montant);
+      running += amt;
+      const libelle = `Livraison ${(l as any).fuel?.name ?? ""} — ${l.fournisseur ?? "SIR"}${l.blNumber ? ` (${l.blNumber})` : ""}`;
       entries.push({
         date: l.date,
-        libelle: `Livraison ${(l as any).fuel?.name ?? ""} — ${l.fournisseur ?? "SIR"}${l.blNumber ? ` (${l.blNumber})` : ""}`,
-        debit: Number(l.montant),
-        credit: 0,
+        libelle: amt < 0 ? libelle.replace("Livraison", "Retour/Avoir") : libelle,
+        debit: amt >= 0 ? amt : 0,
+        credit: amt < 0 ? -amt : 0,
         solde: running,
         ref: l.blNumber,
       });

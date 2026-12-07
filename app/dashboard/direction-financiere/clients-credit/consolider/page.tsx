@@ -33,11 +33,15 @@ export default async function ConsoliderPage() {
 
   const rows = rawClients.map((c, i) => {
     const soldeInitial = Number(c.soldeInitiaux[0]?.solde ?? 0);
-    const totalLivraisons = c.livraisons.reduce((s, l) => s + Number(l.montant), 0);
+    // Livraisons positives → DÉBIT ; livraisons négatives (retours/avoirs) → CRÉDIT
+    const livraisonsDebit = c.livraisons.filter((l) => Number(l.montant) >= 0).reduce((s, l) => s + Number(l.montant), 0);
+    const livraisonsCredit = c.livraisons.filter((l) => Number(l.montant) < 0).reduce((s, l) => s + (-Number(l.montant)), 0);
     const debitMouvements = c.mouvements.filter((m) => DEBIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
-    const totalCredit = c.mouvements.filter((m) => CREDIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
-    // DÉBIT = Solde initial + Livraisons FCFA + Notes débit / Autres charges
-    const totalDebit = soldeInitial + totalLivraisons + debitMouvements;
+    const creditMouvements = c.mouvements.filter((m) => CREDIT_TYPES.has(m.type)).reduce((s, m) => s + Number(m.montant), 0);
+    // DÉBIT = Solde initial + Livraisons produits + Notes débit / Autres charges
+    // CRÉDIT = Retours produits + Versements + Chèques + Virements + Notes crédit + Remises
+    const totalDebit = soldeInitial + livraisonsDebit + debitMouvements;
+    const totalCredit = livraisonsCredit + creditMouvements;
     const solde = totalDebit - totalCredit;
 
     // Volumes par carburant
