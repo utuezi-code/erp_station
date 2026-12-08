@@ -4,8 +4,9 @@ import { requireRole } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { writeAuditLog } from "@/lib/audit";
+import { Role } from "@prisma/client";
 
-const ROLES = ["DIRECTION_COMMERCIALE", "ADMIN"] as const;
+const ROLES: Role[] = ["DIRECTION_COMMERCIALE", "ADMIN"];
 const PATH = "/dashboard/commercial/stocks-partenaires";
 
 // ── Partenaire / Dépôt ────────────────────────────────────────────────────────

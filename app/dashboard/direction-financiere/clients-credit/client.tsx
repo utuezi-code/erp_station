@@ -57,11 +57,15 @@ interface Props {
 }
 
 const TYPE_LABELS: Record<MouvementCompteType, string> = {
-  NOTE_DEBIT: "Note de débit",
+  VERSEMENT: "Versement (espèces)",
+  CHEQUE: "Chèque",
+  VIREMENT: "Virement bancaire",
+  DEPENSE: "Dépense / Remboursement",
   NOTE_CREDIT: "Note de crédit",
   REMISE: "Remise",
-  AUTRE_CHARGE: "Autre charge",
   AUTRE_CREDIT: "Autre crédit",
+  NOTE_DEBIT: "Note de débit",
+  AUTRE_CHARGE: "Autre charge",
 };
 
 function fmt(v: number) {

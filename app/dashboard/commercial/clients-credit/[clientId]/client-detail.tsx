@@ -92,6 +92,7 @@ export function ClientDetailPage({ client, soldeInitial, livraisons, mouvements,
   const totalDebit = soldeInit + livraisonsDebit + debitMouvements;
   const totalCredit = livraisonsCredit + totalPaiements;
   const soldeCourant = totalDebit - totalCredit;
+  const totalLivraisons = livraisonsDebit + livraisonsCredit;
 
   // Build chronological ledger (relevé)
   type LedgerEntry = {
