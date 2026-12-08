@@ -9,8 +9,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   BarChart2, Droplets, TrendingUp, CreditCard, Truck, ArrowDownCircle, ArrowUpCircle,
-  Building2, AlertTriangle, ChevronRight,
+  Building2, AlertTriangle, ChevronRight, PlusCircle, X,
 } from "lucide-react";
+import { addMouvementCompteStation } from "./compte-actions";
+
+const MOUVEMENT_LABELS: Record<string, string> = {
+  NOTE_DEBIT: "Note de débit",
+  AUTRE_CHARGE: "Autre charge",
+  NOTE_CREDIT: "Note de crédit",
+  REMISE: "Remise",
+  AUTRE_CREDIT: "Autre crédit",
+  VERSEMENT: "Versement (espèces)",
+  CHEQUE: "Chèque",
+  VIREMENT: "Virement bancaire",
+  DEPENSE: "Dépense / Remboursement",
+};
+const DEBIT_TYPES = new Set(["NOTE_DEBIT", "AUTRE_CHARGE"]);
+const CREDIT_TYPES_MOUV = new Set(["NOTE_CREDIT", "REMISE", "AUTRE_CREDIT", "VERSEMENT", "CHEQUE", "VIREMENT", "DEPENSE"]);
 
 function fmt(n: any, dec = 0) {
   return Number(n || 0).toLocaleString("fr-CI", { maximumFractionDigits: dec, minimumFractionDigits: dec });
@@ -50,6 +65,9 @@ interface MiseADispo {
   id: string; stationId: string; quantityM15: number; quantityReel: number; correctionFactor: number | null;
   fuel: { name: string; code: string }; withdrawal: { date: string; blNumber: string | null; bepNumber: string | null };
 }
+interface MouvementStation {
+  id: string; stationId: string; date: string; type: string; montant: number; libelle: string; reference: string | null;
+}
 
 const MOIS_LABELS: Record<string, string> = {
   "01": "Janvier", "02": "Février", "03": "Mars", "04": "Avril", "05": "Mai", "06": "Juin",
@@ -63,7 +81,7 @@ const ENCAISSEMENT_LABELS: Record<string, string> = {
 
 export function StationsCompteClient({
   stations, mois, stationId,
-  dailyIndexes, dailyIndexesDetail, tankMovements, encaissements, versements, exploitation, credits, depotages, misesADispo,
+  dailyIndexes, dailyIndexesDetail, tankMovements, encaissements, versements, exploitation, credits, depotages, misesADispo, mouvements,
 }: {
   stations: Station[];
   mois: string;
@@ -77,9 +95,13 @@ export function StationsCompteClient({
   credits: CreditGroup[];
   depotages: Depotage[];
   misesADispo: MiseADispo[];
+  mouvements: MouvementStation[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState("index");
+  const [showMouvModal, setShowMouvModal] = useState(false);
+  const [mouvLoading, setMouvLoading] = useState(false);
+  const [mouvError, setMouvError] = useState<string | null>(null);
 
   const selectedStation = stationId ? stations.find((s) => s.id === stationId) : null;
   const displayStations = stationId ? stations.filter((s) => s.id === stationId) : stations;
@@ -116,6 +138,28 @@ export function StationsCompteClient({
   }
   function misesForStation(sid: string) {
     return misesADispo.filter((m) => m.stationId === sid);
+  }
+  function mouvementsForStation(sid: string) {
+    return mouvements.filter((m) => m.stationId === sid);
+  }
+
+  async function handleAddMouvement(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!stationId) return;
+    const fd = new FormData(e.currentTarget);
+    setMouvLoading(true);
+    setMouvError(null);
+    const res = await addMouvementCompteStation(
+      stationId,
+      fd.get("date") as string,
+      fd.get("type") as any,
+      Number(fd.get("montant")),
+      fd.get("libelle") as string,
+      (fd.get("reference") as string) || undefined,
+    );
+    setMouvLoading(false);
+    if (res.success) { setShowMouvModal(false); router.refresh(); }
+    else setMouvError(res.error ?? "Erreur");
   }
 
   // Month navigation
@@ -192,6 +236,7 @@ export function StationsCompteClient({
           <TabsTrigger value="depenses">Dépenses</TabsTrigger>
           <TabsTrigger value="credits">Crédits cartes</TabsTrigger>
           <TabsTrigger value="depotages">Dépotages</TabsTrigger>
+          <TabsTrigger value="mouvements">Notes débit / crédit</TabsTrigger>
         </TabsList>
 
         {/* ── INDEX ── */}
@@ -608,7 +653,121 @@ export function StationsCompteClient({
             })}
           </div>
         </TabsContent>
+        {/* ── MOUVEMENTS ── */}
+        <TabsContent value="mouvements" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-500">
+              {stationId ? `Notes de débit / crédit pour ${stations.find(s => s.id === stationId)?.name}` : "Sélectionnez une station pour gérer ses mouvements."}
+            </p>
+            {stationId && (
+              <button onClick={() => setShowMouvModal(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700">
+                <PlusCircle className="w-4 h-4" />
+                Nouveau mouvement
+              </button>
+            )}
+          </div>
+
+          {stationId && (() => {
+            const mvts = mouvementsForStation(stationId);
+            if (mvts.length === 0) return (
+              <Card><CardContent className="py-8 text-center text-sm text-gray-400">Aucun mouvement enregistré pour cette station.</CardContent></Card>
+            );
+            return (
+              <Card>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Libellé</TableHead>
+                        <TableHead>Référence</TableHead>
+                        <TableHead className="text-right">Montant (FCFA)</TableHead>
+                        <TableHead className="text-center">Sens</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {mvts.map((m) => {
+                        const isCredit = CREDIT_TYPES_MOUV.has(m.type);
+                        return (
+                          <TableRow key={m.id}>
+                            <TableCell className="text-sm">{fmtDate(m.date)}</TableCell>
+                            <TableCell>
+                              <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${isCredit ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
+                                {MOUVEMENT_LABELS[m.type] ?? m.type}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-sm">{m.libelle}</TableCell>
+                            <TableCell className="text-sm text-gray-400">{m.reference ?? "—"}</TableCell>
+                            <TableCell className={`text-right font-mono font-semibold ${isCredit ? "text-green-700" : "text-red-700"}`}>
+                              {fmt(m.montant)}
+                            </TableCell>
+                            <TableCell className="text-center text-xs">{isCredit ? "CRÉDIT" : "DÉBIT"}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            );
+          })()}
+        </TabsContent>
       </Tabs>
+
+      {/* ── Modal ajout mouvement ── */}
+      {showMouvModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl w-full max-w-md p-6 relative">
+            <button onClick={() => setShowMouvModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-semibold mb-4">
+              Ajouter un mouvement — {stations.find(s => s.id === stationId)?.name}
+            </h2>
+            <form onSubmit={handleAddMouvement} className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium mb-1">Date *</label>
+                <input name="date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)}
+                  className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Type *</label>
+                <select name="type" required className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700">
+                  {Object.entries(MOUVEMENT_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Montant (FCFA) *</label>
+                <input name="montant" type="number" step="1" min="1" required
+                  className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Libellé *</label>
+                <input name="libelle" type="text" required placeholder="Description du mouvement"
+                  className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Référence</label>
+                <input name="reference" type="text" placeholder="N° document, référence…"
+                  className="w-full border rounded-lg px-3 py-2 text-sm dark:bg-gray-800 dark:border-gray-700" />
+              </div>
+              {mouvError && <p className="text-sm text-red-600">{mouvError}</p>}
+              <div className="flex gap-2 pt-2">
+                <button type="button" onClick={() => setShowMouvModal(false)}
+                  className="flex-1 border rounded-lg px-4 py-2 text-sm hover:bg-gray-50">Annuler</button>
+                <button type="submit" disabled={mouvLoading}
+                  className="flex-1 bg-blue-600 text-white rounded-lg px-4 py-2 text-sm hover:bg-blue-700 disabled:opacity-50">
+                  {mouvLoading ? "Enregistrement…" : "Enregistrer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

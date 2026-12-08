@@ -136,6 +136,16 @@ export default async function StationsComptePage({
     orderBy: { withdrawal: { date: "desc" } },
   });
 
+  // ── Mouvements (notes de débit / crédit) ─────────────────────────────────────
+  const mouvements = await db.mouvementCompteStation.findMany({
+    where: {
+      stationId: { in: stationIds },
+      date: { gte: dateFrom, lte: dateTo },
+    },
+    orderBy: { date: "desc" },
+    select: { id: true, stationId: true, date: true, type: true, montant: true, libelle: true, reference: true },
+  });
+
   return (
     <StationsCompteClient
       stations={serialize(stations)}
@@ -150,6 +160,7 @@ export default async function StationsComptePage({
       credits={serialize(credits)}
       depotages={serialize(depotages)}
       misesADispo={serialize(misesADispo)}
+      mouvements={serialize(mouvements)}
     />
   );
 }
