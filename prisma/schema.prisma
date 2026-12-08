@@ -137,8 +137,11 @@ model User {
   purchaseProposals      PurchaseProposal[]          @relation("PurchaseProposalUser")
   sirOrders              SIROrder[]                  @relation("SIROrderUser")
   sirPayments            SIRPayment[]                @relation("SIRPaymentUser")
-  gestociWithdrawals     GESTOCIWithdrawal[]         @relation("GESTOCIWithdrawalUser")
-  gestociStockReadings   GESTOCIStockReading[]       @relation("GESTOCIStockReadingUser")
+  gestociWithdrawals          GESTOCIWithdrawal[]         @relation("GESTOCIWithdrawalUser")
+  gestociStockReadings        GESTOCIStockReading[]       @relation("GESTOCIStockReadingUser")
+  partnerStockEntries         PartnerStockEntry[]         @relation("PartnerStockEntryUser")
+  partnerStockWithdrawals     PartnerStockWithdrawal[]    @relation("PartnerStockWithdrawalUser")
+  partnerStockReadings        PartnerStockReading[]       @relation("PartnerStockReadingUser")
   soldesInitiauxStation  CompteStationSoldeInitial[]
   mouvementsStation      MouvementCompteStation[]
   clientCreditSoldes     ClientCreditSoldeInitial[]
@@ -224,7 +227,8 @@ model Station {
   pompistes              Pompiste[]
   pompisteShifts         PompisteShift[]
   carteTransactions      TransactionCarte[]
-  gestociWithdrawalItems GESTOCIWithdrawalItem[] @relation("GESTOCIWithdrawalItemStation")
+  gestociWithdrawalItems      GESTOCIWithdrawalItem[]      @relation("GESTOCIWithdrawalItemStation")
+  partnerWithdrawalItems      PartnerStockWithdrawalItem[] @relation("PartnerStockWithdrawalItemStation")
   soldesInitiaux         CompteStationSoldeInitial[]
   mouvementsCompte       MouvementCompteStation[]
   fraisJournaliers       FraisJournalier[]
@@ -268,9 +272,12 @@ model Fuel {
   misesADispo            MiseADisposition[]
   purchaseProposalItems  PurchaseProposalItem[]  @relation("PurchaseProposalItemFuel")
   sirOrderItems          SIROrderItem[]          @relation("SIROrderItemFuel")
-  gestociEntries         GESTOCIEntry[]          @relation("GESTOCIEntryFuel")
-  gestociWithdrawalItems GESTOCIWithdrawalItem[] @relation("GESTOCIWithdrawalItemFuel")
-  gestociStockReadings   GESTOCIStockReading[]   @relation("GESTOCIStockReadingFuel")
+  gestociEntries              GESTOCIEntry[]               @relation("GESTOCIEntryFuel")
+  gestociWithdrawalItems      GESTOCIWithdrawalItem[]      @relation("GESTOCIWithdrawalItemFuel")
+  gestociStockReadings        GESTOCIStockReading[]        @relation("GESTOCIStockReadingFuel")
+  partnerStockEntries         PartnerStockEntry[]          @relation("PartnerStockEntryFuel")
+  partnerStockWithdrawalItems PartnerStockWithdrawalItem[] @relation("PartnerStockWithdrawalItemFuel")
+  partnerStockReadings        PartnerStockReading[]        @relation("PartnerStockReadingFuel")
   clientLivraisons       ClientCreditLivraison[]
   clientConditions       ClientConditionCarburant[]
   priceProposals         FuelPriceProposal[]
@@ -1070,6 +1077,97 @@ model GESTOCIStockReading {
   createdAt DateTime @default(now())
 
   @@index([fuelId, date])
+}
+
+// ─── STOCKS PARTENAIRES ───────────────────────────────────────────────────────
+
+model PartnerDepot {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  contact   String?
+  address   String?
+  note      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  entries      PartnerStockEntry[]
+  withdrawals  PartnerStockWithdrawal[]
+  readings     PartnerStockReading[]
+}
+
+// Entrée de stock chez le partenaire (achat, dépôt, transfert)
+model PartnerStockEntry {
+  id          String       @id @default(cuid())
+  depotId     String
+  depot       PartnerDepot @relation(fields: [depotId], references: [id])
+  fuelId      String
+  fuel        Fuel         @relation("PartnerStockEntryFuel", fields: [fuelId], references: [id])
+  date        DateTime     @db.Date
+  quantity    Decimal      @db.Decimal(14, 3)
+  unitPrice   Decimal?     @db.Decimal(10, 2)
+  reference   String?
+  note        String?
+  userId      String
+  user        User         @relation("PartnerStockEntryUser", fields: [userId], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@index([depotId, date])
+  @@index([fuelId])
+}
+
+// Retrait de stock partenaire vers stations
+model PartnerStockWithdrawal {
+  id          String       @id @default(cuid())
+  number      String       @unique
+  depotId     String
+  depot       PartnerDepot @relation(fields: [depotId], references: [id])
+  date        DateTime     @db.Date
+  loadingDate DateTime?    @db.Date
+  truckRef    String?
+  driverName  String?
+  blNumber    String?
+  note        String?
+  status      String       @default("EN_COURS") // EN_COURS | LIVRE | CONFIRME
+  userId      String
+  user        User         @relation("PartnerStockWithdrawalUser", fields: [userId], references: [id])
+  createdAt   DateTime     @default(now())
+
+  items PartnerStockWithdrawalItem[]
+
+  @@index([depotId])
+  @@index([status])
+}
+
+model PartnerStockWithdrawalItem {
+  id            String                 @id @default(cuid())
+  withdrawalId  String
+  withdrawal    PartnerStockWithdrawal @relation(fields: [withdrawalId], references: [id], onDelete: Cascade)
+  fuelId        String
+  fuel          Fuel                   @relation("PartnerStockWithdrawalItemFuel", fields: [fuelId], references: [id])
+  stationId     String?
+  station       Station?               @relation("PartnerStockWithdrawalItemStation", fields: [stationId], references: [id])
+  quantity      Decimal                @db.Decimal(14, 3)
+  unitPrice     Decimal?               @db.Decimal(10, 2)
+
+  @@index([withdrawalId])
+}
+
+// Relevé de stock chez le partenaire
+model PartnerStockReading {
+  id        String       @id @default(cuid())
+  depotId   String
+  depot     PartnerDepot @relation(fields: [depotId], references: [id])
+  fuelId    String
+  fuel      Fuel         @relation("PartnerStockReadingFuel", fields: [fuelId], references: [id])
+  date      DateTime     @db.Date
+  stockQty  Decimal      @db.Decimal(14, 3)
+  note      String?
+  userId    String
+  user      User         @relation("PartnerStockReadingUser", fields: [userId], references: [id])
+  createdAt DateTime     @default(now())
+
+  @@index([depotId, date])
 }
 
 // ─── PROPOSITIONS DE PRIX CARBURANT ──────────────────────────────────────────
