@@ -42,7 +42,7 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
 
   // Withdrawal form
   const [wdForm, setWdForm] = useState(false);
-  const [wdItems, setWdItems] = useState([{ fuelId: "", stationId: "", quantity: 0, unitPrice: 0 }]);
+  const [wdItems, setWdItems] = useState([{ fuelId: "", quantity: 0, unitPrice: 0 }]);
 
   // Reading form
   const [rdForm, setRdForm] = useState(false);
@@ -103,9 +103,9 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
         depotId: selectedDepotId, date: String(fd.get("date")), loadingDate: String(fd.get("loadingDate") || ""),
         truckRef: String(fd.get("truckRef") || ""), driverName: String(fd.get("driverName") || ""),
         blNumber: String(fd.get("blNumber") || ""), note: String(fd.get("note") || ""),
-        items: wdItems.filter((i) => i.fuelId && i.quantity > 0).map((i) => ({ fuelId: i.fuelId, stationId: i.stationId || undefined, quantity: i.quantity, unitPrice: i.unitPrice || undefined })),
+        items: wdItems.filter((i) => i.fuelId && i.quantity > 0).map((i) => ({ fuelId: i.fuelId, quantity: i.quantity, unitPrice: i.unitPrice || undefined })),
       });
-      toast.success("Retrait créé."); setWdForm(false); setWdItems([{ fuelId: "", stationId: "", quantity: 0, unitPrice: 0 }]); window.location.reload();
+      toast.success("Retrait créé."); setWdForm(false); setWdItems([{ fuelId: "", quantity: 0, unitPrice: 0 }]); window.location.reload();
     } catch (err: any) { toast.error(err.message); } finally { setLoading(false); }
   }
 
@@ -252,7 +252,7 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
           {tab === "retraits" && (
             <div className="space-y-3">
               <div className="flex justify-end">
-                <button onClick={() => { setWdItems([{ fuelId: "", stationId: "", quantity: 0, unitPrice: 0 }]); setWdForm(true); }} className="flex items-center gap-2 px-3 py-1.5 bg-[#0369A1] text-white rounded-lg text-sm hover:bg-blue-700">
+                <button onClick={() => { setWdItems([{ fuelId: "", quantity: 0, unitPrice: 0 }]); setWdForm(true); }} className="flex items-center gap-2 px-3 py-1.5 bg-[#0369A1] text-white rounded-lg text-sm hover:bg-blue-700">
                   <Plus className="w-4 h-4" /> Nouveau retrait
                 </button>
               </div>
@@ -270,14 +270,10 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-gray-600">Produits retirés</p>
                     {wdItems.map((item, idx) => (
-                      <div key={idx} className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end">
+                      <div key={idx} className="grid grid-cols-3 gap-2 items-end">
                         <select value={item.fuelId} onChange={(e) => setWdItems((prev) => prev.map((x, i) => i === idx ? { ...x, fuelId: e.target.value } : x))} className="border rounded px-2 py-1.5 text-sm">
                           <option value="">Carburant...</option>
                           {fuels.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                        </select>
-                        <select value={item.stationId} onChange={(e) => setWdItems((prev) => prev.map((x, i) => i === idx ? { ...x, stationId: e.target.value } : x))} className="border rounded px-2 py-1.5 text-sm">
-                          <option value="">Station (optionnel)</option>
-                          {stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                         </select>
                         <input type="number" placeholder="Quantité (L)" value={item.quantity || ""} onChange={(e) => setWdItems((prev) => prev.map((x, i) => i === idx ? { ...x, quantity: Number(e.target.value) } : x))} min="0.001" step="0.001" className="border rounded px-2 py-1.5 text-sm" />
                         <div className="flex gap-1">
@@ -286,7 +282,7 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
                         </div>
                       </div>
                     ))}
-                    <button type="button" onClick={() => setWdItems((prev) => [...prev, { fuelId: "", stationId: "", quantity: 0, unitPrice: 0 }])} className="text-sm text-blue-600 hover:underline flex items-center gap-1"><Plus className="w-3.5 h-3.5" />Ajouter une ligne</button>
+                    <button type="button" onClick={() => setWdItems((prev) => [...prev, { fuelId: "", quantity: 0, unitPrice: 0 }])} className="text-sm text-blue-600 hover:underline flex items-center gap-1"><Plus className="w-3.5 h-3.5" />Ajouter une ligne</button>
                   </div>
                   <div className="flex gap-2 justify-end">
                     <button type="button" onClick={() => setWdForm(false)} className="px-3 py-1.5 border rounded text-sm">Annuler</button>
@@ -328,15 +324,13 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
                       {isExpanded && (
                         <div className="bg-gray-50 px-8 pb-3 pt-1">
                           <table className="text-xs w-full">
-                            <thead><tr className="text-gray-400"><th className="text-left pb-1">Carburant</th><th className="text-left pb-1">Station</th><th className="text-right pb-1">Qté (L)</th><th className="text-right pb-1">PU</th></tr></thead>
+                            <thead><tr className="text-gray-400"><th className="text-left pb-1">Carburant</th><th className="text-right pb-1">Qté (L)</th><th className="text-right pb-1">PU</th></tr></thead>
                             <tbody>
                               {w.items.map((item, i) => {
                                 const fuel = fuels.find((f) => f.id === item.fuelId);
-                                const station = stations.find((s) => s.id === item.stationId);
                                 return (
                                   <tr key={i} className="border-t border-gray-200">
                                     <td className="py-1">{fuel?.name ?? "?"}</td>
-                                    <td className="py-1 text-gray-500">{station?.name ?? "—"}</td>
                                     <td className="py-1 text-right font-mono">{fmt(Number(item.quantity))}</td>
                                     <td className="py-1 text-right">{item.unitPrice ? fmt(Number(item.unitPrice)) : "—"}</td>
                                   </tr>
@@ -344,6 +338,7 @@ export function StocksPartenairesClient({ depots: initialDepots, fuels, stations
                               })}
                             </tbody>
                           </table>
+                          {w.status === "CONFIRME" && <p className="text-xs text-blue-600 mt-1 italic">✓ Versé dans le stock GESTOCI</p>}
                           {w.note && <p className="text-xs text-gray-500 mt-2 italic">{w.note}</p>}
                         </div>
                       )}

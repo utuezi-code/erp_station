@@ -119,31 +119,24 @@ export async function confirmerRetrait(withdrawalId: string) {
 
   const withdrawal = await db.partnerStockWithdrawal.findUnique({
     where: { id: withdrawalId },
-    include: { items: { include: { fuel: true } } },
+    include: { items: true },
   });
   if (!withdrawal) throw new Error("Retrait introuvable.");
   if (withdrawal.status === "CONFIRME") throw new Error("Ce retrait est déjà confirmé.");
 
-  const deliveryDate = withdrawal.loadingDate ?? withdrawal.date;
+  const entryDate = withdrawal.loadingDate ?? withdrawal.date;
 
   await db.$transaction(async (tx) => {
     await tx.partnerStockWithdrawal.update({ where: { id: withdrawalId }, data: { status: "CONFIRME" } });
 
+    // Le retrait partenaire alimente le stock GESTOCI
     for (const item of withdrawal.items) {
-      if (!item.stationId) continue;
-      const existing = await tx.fuelDelivery.findFirst({
-        where: { stationId: item.stationId, fuelId: item.fuelId, blNumber: withdrawal.blNumber ?? withdrawal.number, date: deliveryDate },
-      });
-      if (existing) continue;
-      await tx.fuelDelivery.create({
+      await tx.gESTOCIEntry.create({
         data: {
-          stationId: item.stationId,
           fuelId: item.fuelId,
-          date: deliveryDate,
-          quantity: item.quantity,
-          blNumber: withdrawal.blNumber ?? withdrawal.number,
-          truckNumber: withdrawal.truckRef ?? null,
-          note: `Stock partenaire ${withdrawal.number}`,
+          quantityM15: item.quantity,
+          date: entryDate,
+          note: `Approvisionnement partenaire — ${withdrawal.number}${withdrawal.blNumber ? ` / BL ${withdrawal.blNumber}` : ""}`,
         },
       });
     }
@@ -151,8 +144,8 @@ export async function confirmerRetrait(withdrawalId: string) {
 
   await writeAuditLog({ userId: user.id, entity: "PartnerStockWithdrawal", entityId: withdrawalId, action: "UPDATE", meta: { number: withdrawal.number, status: "CONFIRME" } });
   revalidatePath(PATH);
-  revalidatePath("/dashboard/gerant/livraisons");
-  revalidatePath("/dashboard/gerant/stocks");
+  revalidatePath("/dashboard/commercial/gestoci");
+  revalidatePath("/dashboard/approvisionnement/gestoci");
   return { success: true };
 }
 
