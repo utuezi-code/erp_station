@@ -33,6 +33,7 @@ interface GESTOCIEntry {
   date: string;
   quantityM15: number;
   fuelId: string;
+  note: string | null;
   fuel: { id: string; name: string; code: string };
   deliveryOrder: { reference: string | null; sirOrder: { number: string } } | null;
 }
@@ -383,20 +384,32 @@ export function GESTOCIStockClient({
                   {journalWithBalance.map(({ evt, balanceAfter }, i) => {
                     if (evt.kind === "entry") {
                       const e = evt.entry;
+                      const isPartenaire = e.note?.startsWith("Approvisionnement partenaire");
+                      const isSIR = !!e.deliveryOrder;
                       return (
                         <TableRow key={e.id} className="bg-green-50/40 hover:bg-green-50">
                           <TableCell className="text-xs font-medium">{fmtDate(e.date)}</TableCell>
                           <TableCell>
-                            <Badge className="bg-green-100 text-green-700 border-0 text-xs">
-                              <ArrowDownCircle className="w-3 h-3 mr-1" />Entrée SIR
-                            </Badge>
+                            {isPartenaire ? (
+                              <Badge className="bg-blue-100 text-blue-700 border-0 text-xs">
+                                <ArrowDownCircle className="w-3 h-3 mr-1" />Partenaire
+                              </Badge>
+                            ) : isSIR ? (
+                              <Badge className="bg-green-100 text-green-700 border-0 text-xs">
+                                <ArrowDownCircle className="w-3 h-3 mr-1" />SIR
+                              </Badge>
+                            ) : (
+                              <Badge className="bg-gray-100 text-gray-600 border-0 text-xs">
+                                <ArrowDownCircle className="w-3 h-3 mr-1" />Manuel
+                              </Badge>
+                            )}
                           </TableCell>
                           <TableCell className="text-xs font-mono text-gray-600">
                             {e.deliveryOrder?.sirOrder?.number || "—"}
                           </TableCell>
                           <TableCell className="text-xs font-medium">{e.fuel.code}</TableCell>
                           <TableCell className="text-xs text-gray-500">
-                            BL livraison {e.deliveryOrder?.reference || ""}
+                            {isPartenaire ? e.note : `BL livraison ${e.deliveryOrder?.reference || ""}`}
                           </TableCell>
                           <TableCell className="text-right text-xs font-semibold text-green-700">
                             +{fmt(e.quantityM15)}
