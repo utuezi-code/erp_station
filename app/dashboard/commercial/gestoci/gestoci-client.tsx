@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Truck, Plus, Trash2, BarChart2, ClipboardList, AlertTriangle, ArrowDownCircle, ArrowUpCircle, Upload, CheckCircle, PackageCheck } from "lucide-react";
 import { toast } from "sonner";
-import { createWithdrawal, recordStockReading, confirmerBL, marquerLivre } from "./actions";
+import { createWithdrawal, recordStockReading, confirmerBL, marquerLivre, addPartenaireEntry } from "./actions";
 import { useRouter } from "next/navigation";
 
 function fmt(n: any, dec = 0) { return Number(n || 0).toLocaleString("fr-CI", { maximumFractionDigits: dec, minimumFractionDigits: dec }); }
@@ -109,7 +109,14 @@ export function GESTOCIStockClient({
 
   const [showNewBL, setShowNewBL] = useState(false);
   const [showReading, setShowReading] = useState(false);
+  const [showPartenaire, setShowPartenaire] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Partenaire entry form state
+  const [pDate, setPDate] = useState(new Date().toISOString().slice(0, 10));
+  const [pNom, setPNom] = useState("");
+  const [pBL, setPBL] = useState("");
+  const [pLines, setPLines] = useState<Array<{ fuelId: string; quantityM15: string }>>([{ fuelId: "", quantityM15: "" }]);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // BL form state
@@ -289,6 +296,9 @@ export function GESTOCIStockClient({
             <>
               <Button variant="outline" onClick={() => setShowReading(true)}>
                 <ClipboardList className="w-4 h-4 mr-2" /> Relevé GESTOCI
+              </Button>
+              <Button variant="outline" className="border-blue-300 text-blue-700" onClick={() => setShowPartenaire(true)}>
+                <PackageCheck className="w-4 h-4 mr-2" /> Approvisionnement partenaire
               </Button>
               <Button className="bg-[#0369A1] hover:bg-blue-700" onClick={() => setShowNewBL(true)}>
                 <Truck className="w-4 h-4 mr-2" /> Saisir BL IVORY
@@ -863,6 +873,73 @@ export function GESTOCIStockClient({
             <Button variant="outline" onClick={() => setShowReading(false)}>Annuler</Button>
             <Button className="bg-purple-700 hover:bg-purple-800" disabled={loading} onClick={submitReading}>
               <ClipboardList className="w-4 h-4 mr-2" /> Enregistrer le relevé
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Approvisionnement partenaire ── */}
+      <Dialog open={showPartenaire} onOpenChange={setShowPartenaire}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Approvisionnement partenaire</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Date</Label>
+                <Input type="date" value={pDate} onChange={e => setPDate(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>N° BL partenaire</Label>
+                <Input placeholder="Optionnel" value={pBL} onChange={e => setPBL(e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Nom du partenaire <span className="text-red-500">*</span></Label>
+              <Input placeholder="Ex: Total Energies, Puma, …" value={pNom} onChange={e => setPNom(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Produits reçus</Label>
+              {pLines.map((line, i) => (
+                <div key={i} className="flex gap-2 items-center">
+                  <Select value={line.fuelId} onValueChange={(v: string | null) => { if (v) setPLines(prev => prev.map((l, j) => j===i ? {fuelId:v, quantityM15:l.quantityM15} : l)); }}>
+                    <SelectTrigger className="flex-1"><SelectValue placeholder="Carburant" /></SelectTrigger>
+                    <SelectContent>{fuels.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Input className="w-32" type="number" placeholder="Qté M15" value={line.quantityM15}
+                    onChange={e => setPLines(prev => prev.map((l, j) => j===i ? {fuelId:l.fuelId, quantityM15:e.target.value} : l))} />
+                  <Button variant="ghost" size="icon" disabled={pLines.length===1} onClick={() => setPLines(pLines.filter((_,j)=>j!==i))}>
+                    <Trash2 className="w-4 h-4 text-red-400" />
+                  </Button>
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => setPLines([...pLines, { fuelId:"", quantityM15:"" }])}>
+                <Plus className="w-3 h-3 mr-1" /> Ajouter un produit
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPartenaire(false)}>Annuler</Button>
+            <Button className="bg-blue-600 hover:bg-blue-700" disabled={loading} onClick={async () => {
+              const validLines = pLines.filter(l => l.fuelId && Number(l.quantityM15) > 0);
+              if (!pNom.trim()) { toast.error("Nom du partenaire requis."); return; }
+              if (!validLines.length) { toast.error("Au moins une ligne complète requise."); return; }
+              setLoading(true);
+              const r = await addPartenaireEntry({
+                date: pDate, partenaireNom: pNom, blNumber: pBL || undefined,
+                items: validLines.map(l => ({ fuelId: l.fuelId, quantityM15: Number(l.quantityM15) })),
+              });
+              setLoading(false);
+              if (r.success) {
+                toast.success("Entrée partenaire enregistrée dans le stock GESTOCI.");
+                setShowPartenaire(false);
+                setPNom(""); setPBL(""); setPDate(new Date().toISOString().slice(0,10));
+                setPLines([{ fuelId:"", quantityM15:"" }]);
+                router.refresh();
+              }
+            }}>
+              {loading ? "Enregistrement…" : "Enregistrer"}
             </Button>
           </DialogFooter>
         </DialogContent>

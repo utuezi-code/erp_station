@@ -62,6 +62,48 @@ export async function createWithdrawal(data: {
   return { success: true };
 }
 
+export async function addPartenaireEntry(data: {
+  date: string;
+  partenaireNom: string;
+  blNumber?: string;
+  items: { fuelId: string; quantityM15: number }[];
+}) {
+  const session = await requireRole(["DIRECTION_COMMERCIALE", "ADMIN"]);
+  const user = session.user as any;
+
+  if (!data.items.length) throw new Error("Au moins une ligne requise.");
+  if (!data.partenaireNom.trim()) throw new Error("Nom du partenaire requis.");
+
+  const ref = data.blNumber ? ` / BL ${data.blNumber}` : "";
+  const note = `Approvisionnement partenaire — ${data.partenaireNom.trim()}${ref}`;
+
+  const entries = await db.$transaction(
+    data.items.map((item) =>
+      db.gESTOCIEntry.create({
+        data: {
+          fuelId: item.fuelId,
+          quantityM15: item.quantityM15,
+          date: new Date(data.date),
+          note,
+        },
+      })
+    )
+  );
+
+  if (entries[0]) {
+    await writeAuditLog({
+      userId: user.id,
+      entity: "GESTOCIEntry",
+      entityId: entries[0].id,
+      action: "CREATE",
+      meta: { type: "partenaire", partenaire: data.partenaireNom, blNumber: data.blNumber, count: entries.length },
+    });
+  }
+
+  revalidatePath("/dashboard/commercial/gestoci");
+  return { success: true };
+}
+
 export async function confirmerBL(withdrawalId: string) {
   const session = await requireRole(["DIRECTION_COMMERCIALE", "ADMIN"]);
   const user = session.user as any;
