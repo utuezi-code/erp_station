@@ -15,7 +15,7 @@ export default async function DirectionFinancierePage() {
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-  const [versementsMonth, versementsPending, versementsValidated, dailyMonth, stations, recentPending, disponibleBancaire, sirCostsMonth, invoicesPending] = await Promise.all([
+  const [versementsMonth, versementsPending, versementsValidated, dailyMonth, stations, recentPending, disponibleBancaire, sirCostsMonth, invoicesPending, fraisMonth, invoicesPaidMonth] = await Promise.all([
     db.versement.aggregate({
       where: { date: { gte: startOfMonth, lte: endOfMonth } },
       _sum: { amount: true },
@@ -59,6 +59,16 @@ export default async function DirectionFinancierePage() {
     }),
     db.supplierInvoice.aggregate({
       where: { paid: false },
+      _sum: { amountTTC: true },
+      _count: true,
+    }),
+    db.fraisJournalier.groupBy({
+      by: ["type"],
+      where: { date: { gte: startOfMonth, lte: endOfMonth } },
+      _sum: { montant: true },
+    }),
+    db.supplierInvoice.aggregate({
+      where: { paid: true, paidAt: { gte: startOfMonth, lte: endOfMonth } },
       _sum: { amountTTC: true },
       _count: true,
     }),
@@ -116,7 +126,16 @@ export default async function DirectionFinancierePage() {
   const ecart = totalCA - Number(versementsValidated._sum.amount || 0);
   const totalSIR = Number(sirCostsMonth._sum.totalAmount || 0);
   const totalFacturesImpayees = Number(invoicesPending._sum.amountTTC || 0);
-  const resultatNet = totalCA - totalSIR;
+
+  const FRAIS_LABELS: Record<string, string> = {
+    CONTRE_PLEIN: "Contre-plein", SALAIRE: "Salaires", EAU: "Eau",
+    ELECTRICITE: "Électricité", SECURITE: "Sécurité", MAINTENANCE: "Maintenance",
+    TRANSPORT: "Transport", TAXE: "Taxes", COMMISSION: "Commissions", AUTRE: "Autres",
+  };
+  const totalFrais = fraisMonth.reduce((s, r) => s + Number(r._sum.montant || 0), 0);
+  const totalFacturesPaiesMois = Number(invoicesPaidMonth._sum.amountTTC || 0);
+  const totalDepenses = totalFrais + totalFacturesPaiesMois;
+  const resultatNet = totalCA - totalSIR - totalDepenses;
 
   return (
     <div>
@@ -204,10 +223,68 @@ export default async function DirectionFinancierePage() {
         <div className={`bg-white rounded-2xl border shadow-sm p-5 ${resultatNet >= 0 ? "border-blue-200" : "border-red-300"}`}>
           <div className="flex items-center gap-2 mb-2">
             <Scale className={`w-4 h-4 ${resultatNet >= 0 ? "text-blue-500" : "text-red-500"}`} />
-            <p className="text-xs font-medium text-gray-500">Résultat brut (CA − achats SIR)</p>
+            <p className="text-xs font-medium text-gray-500">Résultat net (CA − SIR − dépenses)</p>
           </div>
           <p className={`text-2xl font-bold tabular-nums ${resultatNet >= 0 ? "text-blue-700" : "text-red-600"}`}>{fmt(resultatNet)}</p>
           <p className="text-xs text-gray-400 mt-1">FCFA</p>
+        </div>
+      </div>
+
+      {/* Dépenses du mois */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm mb-6 overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <TrendingDown className="w-4 h-4 text-red-500" />
+            <h2 className="text-sm font-semibold text-gray-900">Dépenses du mois</h2>
+          </div>
+          <div className="text-right">
+            <span className="text-sm font-bold text-red-600">{fmt(totalDepenses)} FCFA</span>
+            <span className="text-xs text-gray-400 ml-2">{now.toLocaleDateString("fr-CI", { month: "long", year: "numeric" })}</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-50">
+          {/* Frais journaliers par type */}
+          <div className="p-5">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Frais des stations</p>
+            {fraisMonth.length === 0 ? (
+              <p className="text-xs text-gray-400 py-4 text-center">Aucun frais enregistré ce mois.</p>
+            ) : (
+              <div className="space-y-2">
+                {fraisMonth.map((r) => (
+                  <div key={r.type} className="flex items-center justify-between py-1.5 px-3 bg-gray-50 rounded-lg">
+                    <span className="text-xs text-gray-700">{FRAIS_LABELS[r.type] ?? r.type}</span>
+                    <span className="text-xs font-bold text-red-600 tabular-nums">{fmt(Number(r._sum.montant || 0))} FCFA</span>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between py-1.5 px-3 bg-red-50 rounded-lg border border-red-100">
+                  <span className="text-xs font-semibold text-red-700">Sous-total frais</span>
+                  <span className="text-xs font-bold text-red-700 tabular-nums">{fmt(totalFrais)} FCFA</span>
+                </div>
+              </div>
+            )}
+          </div>
+          {/* Factures fournisseurs payées */}
+          <div className="p-5">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Factures fournisseurs payées</p>
+            {invoicesPaidMonth._count === 0 ? (
+              <p className="text-xs text-gray-400 py-4 text-center">Aucune facture réglée ce mois.</p>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between py-1.5 px-3 bg-gray-50 rounded-lg">
+                  <span className="text-xs text-gray-700">{invoicesPaidMonth._count} facture(s) réglée(s)</span>
+                  <span className="text-xs font-bold text-red-600 tabular-nums">{fmt(totalFacturesPaiesMois)} FCFA</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 px-3 bg-amber-50 rounded-lg border border-amber-100">
+                  <span className="text-xs text-amber-700">Factures impayées ({invoicesPending._count})</span>
+                  <span className="text-xs font-bold text-amber-700 tabular-nums">{fmt(totalFacturesImpayees)} FCFA</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 px-3 bg-red-50 rounded-lg border border-red-100">
+                  <span className="text-xs font-semibold text-red-700">Sous-total factures</span>
+                  <span className="text-xs font-bold text-red-700 tabular-nums">{fmt(totalFacturesPaiesMois)} FCFA</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
