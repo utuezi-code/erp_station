@@ -100,7 +100,7 @@ export async function updateSIRStatus(
 
 export async function createMiseADispo(formData: FormData): Promise<{ success: boolean; error?: string }> {
   try {
-    await requireRole(["ADMIN", "RESPONSABLE_SERVICE", "DIRECTION_FINANCIERE", "DIRECTION_GENERALE"]);
+    await requireRole(["ADMIN", "RESPONSABLE_SERVICE", "DIRECTION_FINANCIERE", "DIRECTION_GENERALE", "DIRECTION_COMMERCIALE"]);
 
     const stationId = formData.get("stationId") as string;
     const fuelId = formData.get("fuelId") as string;
