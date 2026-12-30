@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { serialize } from "@/lib/serialize";
 import { ADVClient } from "./adv-client";
+import { RuptureBanner } from "@/components/rupture-banner";
 
 export default async function ADVPage({
   searchParams,
@@ -97,8 +98,16 @@ export default async function ADVPage({
     _sum: { amount: true },
   });
 
+  const rupturesActives = await db.ruptureStock.findMany({
+    where: { active: true },
+    include: { station: { select: { name: true } }, fuel: { select: { name: true, code: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+
   return (
-    <ADVClient
+    <div>
+      <RuptureBanner ruptures={serialize(rupturesActives)} />
+      <ADVClient
       stations={serialize(stations)}
       fuels={serialize(fuels)}
       annee={annee}
@@ -112,5 +121,6 @@ export default async function ADVPage({
       creditsADV={serialize(creditsADV)}
       versements={serialize(versements)}
     />
+    </div>
   );
 }

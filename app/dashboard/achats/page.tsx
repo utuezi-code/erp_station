@@ -1,11 +1,13 @@
 import { requireRole } from "@/lib/rbac";
 import { db } from "@/lib/db";
+import { serialize } from "@/lib/serialize";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
   ShoppingCart, FileText, Package, Truck, Receipt, Building2,
   AlertTriangle, Clock, CheckCircle, XCircle, TrendingUp, GitCompare,
 } from "lucide-react";
+import { RupturesClient } from "./ruptures/ruptures-client";
 
 function fmt(n: any) {
   return Number(n || 0).toLocaleString("fr-CI", { maximumFractionDigits: 0 });
@@ -31,7 +33,9 @@ const BC_STATUS: Record<string, { label: string; color: string }> = {
 export default async function AchatsPage() {
   const session = await requireRole(["ADMIN", "RESPONSABLE_SERVICE", "DIRECTION_COMMERCIALE", "DIRECTION_FINANCIERE", "DIRECTION_GENERALE"]);
   const userRole = (session.user as any).role as string;
-  const canInitiate = ["RESPONSABLE_SERVICE", "GERANT"].includes(userRole);
+  const userStationId = (session.user as any).stationId as string | null;
+  const canInitiate = ["RESPONSABLE_SERVICE", "GERANT", "ADMIN"].includes(userRole);
+  const canSignalerRupture = ["RESPONSABLE_SERVICE", "GERANT", "ADMIN"].includes(userRole);
 
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -48,6 +52,9 @@ export default async function AchatsPage() {
     recentOrders,
     topSuppliers,
     suppliers,
+    ruptures,
+    stationsList,
+    fuelsList,
   ] = await Promise.all([
     db.purchaseRequest.count(),
     db.purchaseRequest.count({ where: { status: "EN_ATTENTE" } }),
@@ -91,6 +98,23 @@ export default async function AchatsPage() {
       take: 5,
     }),
     db.supplier.count({ where: { active: true } }),
+    db.ruptureStock.findMany({
+      where: userStationId ? { stationId: userStationId } : {},
+      include: {
+        station: { select: { name: true } },
+        fuel: { select: { name: true, code: true } },
+        createdBy: { select: { name: true } },
+        resolvedBy: { select: { name: true } },
+      },
+      orderBy: [{ active: "desc" }, { createdAt: "desc" }],
+      take: 20,
+    }),
+    db.station.findMany({
+      where: userStationId ? { id: userStationId } : {},
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    db.fuel.findMany({ where: { active: true }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
   ]);
 
   // Fetch supplier names for top suppliers
@@ -198,6 +222,19 @@ export default async function AchatsPage() {
           </div>
         </div>
       </div>
+
+      {/* Ruptures de stock */}
+      {canSignalerRupture && (
+        <div className="mb-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Stock carburant</p>
+          <RupturesClient
+            stations={stationsList}
+            fuels={fuelsList}
+            ruptures={serialize(ruptures)}
+            defaultStationId={userStationId ?? undefined}
+          />
+        </div>
+      )}
 
       {/* Liens rapides */}
       <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Liens rapides</p>

@@ -36,6 +36,7 @@ enum AlertType {
   OBJECTIF_NON_ATTEINT
   RETARD_SAISIE
   CONNEXION_SUSPECTE
+  RUPTURE_STOCK
 }
 
 enum VersementStatus {
@@ -152,6 +153,8 @@ model User {
   clientCreditMouvements MouvementClientCredit[]
   fraisJournaliers       FraisJournalier[]
   fuelPriceProposals     FuelPriceProposal[]     @relation("FuelPriceProposalUser")
+  rupturesCreees         RuptureStock[]          @relation("RuptureStockCreatedBy")
+  rupturesResolues       RuptureStock[]          @relation("RuptureStockResolvedBy")
 
   @@index([email])
   @@index([stationId])
@@ -237,6 +240,7 @@ model Station {
   fraisJournaliers       FraisJournalier[]
   ventesCredit           VenteCreditPompiste[]
   clientsPompiste        ClientPompiste[]
+  rupturesStock          RuptureStock[]
 
   @@index([regionId])
 }
@@ -285,6 +289,7 @@ model Fuel {
   clientLivraisons       ClientCreditLivraison[]
   clientConditions       ClientConditionCarburant[]
   priceProposals         FuelPriceProposal[]
+  rupturesStock          RuptureStock[]
 }
 
 // ─── POMPES & PISTOLETS ───────────────────────────────────────────────────────
@@ -701,6 +706,26 @@ model ClientPompiste {
   ventesCredit VenteCreditPompiste[]
 
   @@index([stationId])
+}
+
+model RuptureStock {
+  id           String    @id @default(cuid())
+  stationId    String
+  station      Station   @relation(fields: [stationId], references: [id])
+  fuelId       String
+  fuel         Fuel      @relation(fields: [fuelId], references: [id])
+  message      String?
+  active       Boolean   @default(true)
+  createdById  String
+  createdBy    User      @relation("RuptureStockCreatedBy", fields: [createdById], references: [id])
+  resolvedAt   DateTime?
+  resolvedById String?
+  resolvedBy   User?     @relation("RuptureStockResolvedBy", fields: [resolvedById], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([stationId, active])
+  @@index([fuelId])
 }
 
 model PompisteShift {
