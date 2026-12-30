@@ -54,14 +54,13 @@ export async function approuverDemande(id: string, unitPrice: number) {
   const qty = Number(demande.quantity);
 
   // Vérifier stock GESTOCI
-  const stockAgg = await db.gESTOCIMovement.groupBy({
-    by: ["type"],
+  const mouvements = await db.gESTOCIMovement.findMany({
     where: { fuelId: demande.fuelId },
-    _sum: { quantity: true },
+    select: { type: true, quantity: true },
   });
-  const entrees = Number(stockAgg.find((s) => s.type === "ENTREE")?._sum.quantity || 0);
-  const sorties = Number(stockAgg.find((s) => s.type === "SORTIE")?._sum.quantity || 0);
-  const disponible = entrees - sorties;
+  const disponible = mouvements.reduce((acc, m) => {
+    return m.type === "ENTREE" ? acc + Number(m.quantity) : acc - Number(m.quantity);
+  }, 0);
   if (qty > disponible) {
     throw new Error(`Stock GESTOCI insuffisant — ${disponible.toLocaleString("fr-CI")} L disponibles, ${qty.toLocaleString("fr-CI")} L demandés.`);
   }
