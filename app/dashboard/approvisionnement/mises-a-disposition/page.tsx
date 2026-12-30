@@ -8,10 +8,15 @@ import { MDClient } from "./md-client";
 export default async function MisesADispositionPage() {
   const session = await requireRole(["ADMIN", "RESPONSABLE_SERVICE", "DIRECTION_FINANCIERE", "DIRECTION_GENERALE", "DIRECTION_COMMERCIALE", "GERANT"]);
   const role = (session.user as any).role as string;
+  const stationId = (session.user as any).stationId as string | undefined;
   const canCreate = ["ADMIN", "RESPONSABLE_SERVICE", "DIRECTION_FINANCIERE", "DIRECTION_GENERALE", "DIRECTION_COMMERCIALE"].includes(role);
+
+  // Le gérant ne voit que les MDs de sa station
+  const mdWhere = role === "GERANT" && stationId ? { stationId } : {};
 
   const [mds, fuels, stations] = await Promise.all([
     db.miseADisposition.findMany({
+      where: mdWhere,
       orderBy: { date: "desc" },
       include: {
         station: { select: { name: true, code: true } },
