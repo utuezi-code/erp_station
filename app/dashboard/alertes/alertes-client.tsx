@@ -132,7 +132,7 @@ export function AlertesClient({
       <div className="flex flex-wrap gap-4 mb-6 bg-white border rounded-xl p-4">
         <div className="space-y-1">
           <Label className="text-xs">Niveau</Label>
-          <Select value={filters.level || "all"} onValueChange={(v) => updateFilter("level", v === "all" ? "" : (v ?? ""))}>
+          <Select value={filters.level || "all"} onValueChange={(v) => updateFilter("level", v === "all" ? "" : (v ?? ""))} itemToStringLabel={(v: string) => ({ all: "Tous niveaux", RED: "Critique", ORANGE: "Alerte", INFO: "Info" })[v] ?? v}>
             <SelectTrigger className="w-36"><SelectValue placeholder="Tous niveaux" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tous niveaux</SelectItem>
@@ -144,7 +144,7 @@ export function AlertesClient({
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Type</Label>
-          <Select value={filters.type || "all"} onValueChange={(v) => updateFilter("type", v === "all" ? "" : (v ?? ""))}>
+          <Select value={filters.type || "all"} onValueChange={(v) => updateFilter("type", v === "all" ? "" : (v ?? ""))} itemToStringLabel={(v: string) => v === "all" ? "Tous types" : (ALERT_TYPE_LABELS[v] ?? v)}>
             <SelectTrigger className="w-52"><SelectValue placeholder="Tous types" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tous types</SelectItem>

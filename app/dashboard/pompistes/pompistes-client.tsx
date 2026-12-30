@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { UserPlus, Users, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { savePompiste, saveShift, togglePompiste } from "./actions";
@@ -245,8 +245,8 @@ export function PompistesClient({
                           <input type="hidden" name="date" value={selectedDate} />
                           <div>
                             <Label>Shift *</Label>
-                            <Select name="shiftType">
-                              <SelectTrigger className="mt-1 w-full"><span>Choisir...</span></SelectTrigger>
+                            <Select name="shiftType" itemToStringLabel={(v: string) => ({ MATIN: "Matin", APRES_MIDI: "Après-midi", NUIT: "Nuit" })[v] ?? v}>
+                              <SelectTrigger className="mt-1 w-full"><SelectValue placeholder="Choisir..." /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="MATIN">Matin</SelectItem>
                                 <SelectItem value="APRES_MIDI">Après-midi</SelectItem>

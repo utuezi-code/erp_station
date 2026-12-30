@@ -76,7 +76,7 @@ export function NewDemandeClient({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">Station *</Label>
-                  <Select value={stationId} onValueChange={(v) => setStationId(v || "")}>
+                  <Select value={stationId} onValueChange={(v) => setStationId(v || "")} itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
                     <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                     <SelectContent>
                       {stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
@@ -85,7 +85,7 @@ export function NewDemandeClient({
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Priorité</Label>
-                  <Select name="priority" defaultValue="NORMAL">
+                  <Select name="priority" defaultValue="NORMAL" itemToStringLabel={(v: string) => ({ URGENT: "URGENT", NORMAL: "NORMAL", FAIBLE: "FAIBLE" })[v] ?? v}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="URGENT">URGENT</SelectItem>

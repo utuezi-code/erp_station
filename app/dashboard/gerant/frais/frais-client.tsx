@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValueLabel } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Plus, Trash2, ChevronLeft, ChevronRight, History, CalendarDays } from "lucide-react";
@@ -155,7 +155,7 @@ export function FraisClient({ stationId, selectedDate, frais, historique = [] }:
                 <label className="text-xs text-gray-500 mb-1 block">Type</label>
                 <Select value={type} onValueChange={(v) => setType(v ?? "AUTRE")}>
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValueLabel label={FRAIS_TYPES[type]} placeholder="Choisir un type" />
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(FRAIS_TYPES).map(([k, v]) => (

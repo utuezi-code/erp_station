@@ -548,7 +548,7 @@ export function VersementsClientPage({ stationId, versements, bankAccounts, frai
 
             <div className="space-y-2">
               <Label>Compte bancaire</Label>
-              <Select name="bankAccountId">
+              <Select name="bankAccountId" itemToStringLabel={(v: string) => { const b = bankAccounts.find(a => a.id === v); return b ? `${b.bankName} — ${b.accountNumber}` : "Aucun"; }}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">Aucun compte spécifié</SelectItem>

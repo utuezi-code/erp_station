@@ -117,7 +117,7 @@ export function PumpsClientPage({ stations, fuels, pumps, tanks }: Props) {
           <form onSubmit={(e) => { e.preventDefault(); submit(createPump, new FormData(e.currentTarget), "Pompe créée.", () => setPumpOpen(false)); }} className="space-y-4">
             <div className="space-y-2">
               <Label>Station</Label>
-              <Select name="stationId" required>
+              <Select name="stationId" required itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>{stations.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
@@ -141,14 +141,14 @@ export function PumpsClientPage({ stations, fuels, pumps, tanks }: Props) {
           <form onSubmit={(e) => { e.preventDefault(); submit(createNozzle, new FormData(e.currentTarget), "Pistolet créé.", () => setNozzleOpen(false)); }} className="space-y-4">
             <div className="space-y-2">
               <Label>Pompe</Label>
-              <Select name="pumpId" required>
+              <Select name="pumpId" required itemToStringLabel={(v: string) => { const p = pumps.find(p => p.id === v); return p ? `${p.station.name} — ${p.name}` : v; }}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>{pumps.map(p => <SelectItem key={p.id} value={p.id}>{p.station.name} — {p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label>Carburant</Label>
-              <Select name="fuelId" required>
+              <Select name="fuelId" required itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>{fuels.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
               </Select>
@@ -169,14 +169,14 @@ export function PumpsClientPage({ stations, fuels, pumps, tanks }: Props) {
           <form onSubmit={(e) => { e.preventDefault(); submit(createTank, new FormData(e.currentTarget), "Cuve créée.", () => setTankOpen(false)); }} className="space-y-4">
             <div className="space-y-2">
               <Label>Station</Label>
-              <Select name="stationId" required>
+              <Select name="stationId" required itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>{stations.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label>Carburant</Label>
-              <Select name="fuelId" required>
+              <Select name="fuelId" required itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>{fuels.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
               </Select>

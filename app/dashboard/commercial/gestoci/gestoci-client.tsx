@@ -727,14 +727,14 @@ export function GESTOCIStockClient({
                         <div className="grid grid-cols-2 gap-3">
                           <div className="space-y-1.5">
                             <Label className="text-xs font-medium text-gray-600">Produit *</Label>
-                            <Select value={l.fuelId} onValueChange={(v) => updateLine(idx, "fuelId", v ?? "")}>
+                            <Select value={l.fuelId} onValueChange={(v) => updateLine(idx, "fuelId", v ?? "")} itemToStringLabel={(v: string) => { const f = fuels.find(f => f.id === v); return f ? `${f.name} (${f.code})` : v; }}>
                               <SelectTrigger className="h-10"><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                               <SelectContent>{fuels.map((f) => <SelectItem key={f.id} value={f.id}>{f.name} ({f.code})</SelectItem>)}</SelectContent>
                             </Select>
                           </div>
                           <div className="space-y-1.5">
                             <Label className="text-xs font-medium text-gray-600">Station *</Label>
-                            <Select value={l.stationId} onValueChange={(v) => updateLine(idx, "stationId", v ?? "")}>
+                            <Select value={l.stationId} onValueChange={(v) => updateLine(idx, "stationId", v ?? "")} itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
                               <SelectTrigger className="h-10"><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                               <SelectContent>{stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                             </Select>
@@ -903,7 +903,7 @@ export function GESTOCIStockClient({
               <Label>Produits reçus</Label>
               {pLines.map((line, i) => (
                 <div key={i} className="flex gap-2 items-center">
-                  <Select value={line.fuelId} onValueChange={(v: string | null) => { if (v) setPLines(prev => prev.map((l, j) => j===i ? {fuelId:v, quantityM15:l.quantityM15} : l)); }}>
+                  <Select value={line.fuelId} onValueChange={(v: string | null) => { if (v) setPLines(prev => prev.map((l, j) => j===i ? {fuelId:v, quantityM15:l.quantityM15} : l)); }} itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
                     <SelectTrigger className="flex-1"><SelectValue placeholder="Carburant" /></SelectTrigger>
                     <SelectContent>{fuels.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
                   </Select>

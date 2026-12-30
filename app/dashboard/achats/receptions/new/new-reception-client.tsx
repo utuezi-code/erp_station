@@ -84,7 +84,7 @@ export function NewReceptionClient({
           <CardContent className="space-y-3">
             <div className="space-y-1">
               <Label className="text-xs">Bon de commande *</Label>
-              <Select value={orderId} onValueChange={(v) => selectOrder(v || "")}>
+              <Select value={orderId} onValueChange={(v) => selectOrder(v || "")} itemToStringLabel={(v: string) => { const o = orders.find(o => o.id === v); return o ? `${o.number} — ${o.supplierName}` : v; }}>
                 <SelectTrigger><SelectValue placeholder="Choisir un BC..." /></SelectTrigger>
                 <SelectContent>
                   {orders.map((o) => (
@@ -95,7 +95,7 @@ export function NewReceptionClient({
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Station destinataire *</Label>
-              <Select value={stationId} onValueChange={(v) => setStationId(v || "")}>
+              <Select value={stationId} onValueChange={(v) => setStationId(v || "")} itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir une station..." /></SelectTrigger>
                 <SelectContent>
                   {stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}

@@ -243,7 +243,7 @@ export function UsersClientPage({ users, stations }: { users: User[]; stations: 
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Direction & droits</p>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Direction assignée *</Label>
-                <Select name="role" defaultValue={editing?.role || "DIRECTION_COMMERCIALE"}>
+                <Select name="role" defaultValue={editing?.role || "DIRECTION_COMMERCIALE"} itemToStringLabel={(v: string) => ROLE_LABELS[v as keyof typeof ROLE_LABELS] ?? v}>
                   <SelectTrigger className="h-10">
                     <SelectValue />
                   </SelectTrigger>
@@ -259,7 +259,7 @@ export function UsersClientPage({ users, stations }: { users: User[]; stations: 
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Station rattachée (gérants)</Label>
-                <Select name="stationId" defaultValue={editing?.station?.id || ""}>
+                <Select name="stationId" defaultValue={editing?.station?.id || ""} itemToStringLabel={(v: string) => v ? (stations.find(s => s.id === v)?.name ?? v) : "Aucune station (siège)"}>
                   <SelectTrigger className="h-10">
                     <SelectValue placeholder="Aucune station (siège)" />
                   </SelectTrigger>

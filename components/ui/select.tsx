@@ -187,6 +187,34 @@ function SelectScrollDownButton({
   )
 }
 
+// SelectValueLabel : remplace SelectValue quand la valeur est un ID ou une clé enum.
+// Base UI's SelectValue ne résout pas les labels dans l'approche rendering-based.
+// Utilisation : <SelectTrigger><SelectValueLabel label={items.find(i=>i.id===val)?.name} placeholder="..." /></SelectTrigger>
+function SelectValueLabel({
+  label,
+  placeholder = "Choisir…",
+  className,
+}: {
+  label?: string | null;
+  placeholder?: string;
+  className?: string;
+}) {
+  if (label) {
+    return (
+      <span data-slot="select-value" className={cn("flex flex-1 text-left truncate", className)}>
+        {label}
+      </span>
+    );
+  }
+  return (
+    <SelectPrimitive.Value
+      data-slot="select-value"
+      className={cn("flex flex-1 text-left", className)}
+      placeholder={placeholder}
+    />
+  );
+}
+
 export {
   Select,
   SelectContent,
@@ -198,4 +226,5 @@ export {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
+  SelectValueLabel,
 }

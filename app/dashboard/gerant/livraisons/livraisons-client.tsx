@@ -152,7 +152,7 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
             {/* Lier à une MD */}
             <div className="space-y-2">
               <Label>Mise à disposition GESTOCI</Label>
-              <Select value={linkedMD} onValueChange={(v) => setLinkedMD(v ?? "")}>
+              <Select value={linkedMD} onValueChange={(v) => setLinkedMD(v ?? "")} itemToStringLabel={(v: string) => { if (!v) return ""; const md = pendingMDs.find(m => m.id === v); return md ? `${md.number} — ${md.fuel.name}` : v; }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Aucune MD liée (livraison directe)" />
                 </SelectTrigger>
@@ -179,7 +179,7 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
               </div>
               <div className="space-y-2">
                 <Label>Carburant</Label>
-                <Select name="fuelId" required defaultValue={selectedMD?.fuel?.name ? undefined : undefined}>
+                <Select name="fuelId" required itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
                   <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                   <SelectContent>{fuels.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
                 </Select>

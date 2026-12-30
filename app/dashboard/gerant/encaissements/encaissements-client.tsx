@@ -118,7 +118,7 @@ export function EncaissementsClient({ stationId, selectedDate, collections }: an
             <input type="hidden" name="date" value={selectedDate} />
             <div className="space-y-2">
               <Label>Type</Label>
-              <Select name="type" required>
+              <Select name="type" required itemToStringLabel={(v: string) => TYPES[v] ?? v}>
                 <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(TYPES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}

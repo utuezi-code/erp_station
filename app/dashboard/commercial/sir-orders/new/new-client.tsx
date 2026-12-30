@@ -102,7 +102,7 @@ export function NewSIROrderClient({
           <CardContent className="space-y-4">
             <div className="space-y-1">
               <Label>Proposition d'achat validée *</Label>
-              <Select value={proposalId} onValueChange={(v) => selectProposal(v ?? "")}>
+              <Select value={proposalId} onValueChange={(v) => selectProposal(v ?? "")} itemToStringLabel={(v: string) => { const p = proposals.find(p => p.id === v); return p ? `${p.number} — ${p.items.map((i) => i.fuel.code).join(", ")}` : v; }}>
                 <SelectTrigger><SelectValue placeholder="Sélectionner une proposition approuvée par le DG" /></SelectTrigger>
                 <SelectContent>
                   {proposals.map((p) => (
@@ -123,7 +123,7 @@ export function NewSIROrderClient({
             )}
             <div className="space-y-1">
               <Label>Fournisseur (SIR)</Label>
-              <Select value={supplierId} onValueChange={(v) => setSupplierId(v ?? "")}>
+              <Select value={supplierId} onValueChange={(v) => setSupplierId(v ?? "")} itemToStringLabel={(v: string) => { const s = suppliers.find(s => s.id === v); return s ? `${s.name} (${s.code})` : v; }}>
                 <SelectTrigger><SelectValue placeholder="Sélectionner le fournisseur" /></SelectTrigger>
                 <SelectContent>
                   {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name} ({s.code})</SelectItem>)}
@@ -167,7 +167,7 @@ export function NewSIROrderClient({
                       {fromProposal ? (
                         <span className="text-sm font-medium">{fuelObj ? `${fuelObj.name} (${fuelObj.code})` : item.fuelId}</span>
                       ) : (
-                        <Select value={item.fuelId} onValueChange={(v) => { const n = [...items]; n[idx] = { ...n[idx], fuelId: v ?? "" }; setItems(n); }}>
+                        <Select value={item.fuelId} onValueChange={(v) => { const n = [...items]; n[idx] = { ...n[idx], fuelId: v ?? "" }; setItems(n); }} itemToStringLabel={(v: string) => { const f = fuels.find(f => f.id === v); return f ? `${f.name} (${f.code})` : v; }}>
                           <SelectTrigger className="h-8"><SelectValue placeholder="Carburant" /></SelectTrigger>
                           <SelectContent>
                             {fuels.map((f) => <SelectItem key={f.id} value={f.id}>{f.name} ({f.code})</SelectItem>)}

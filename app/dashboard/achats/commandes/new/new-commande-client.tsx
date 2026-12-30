@@ -73,7 +73,7 @@ export function NewCommandeClient({
             <CardContent className="space-y-3">
               <div className="space-y-1">
                 <Label className="text-xs">Fournisseur *</Label>
-                <Select name="supplierId" required>
+                <Select name="supplierId" required itemToStringLabel={(v: string) => suppliers.find(s => s.id === v)?.name ?? v}>
                   <SelectTrigger><SelectValue placeholder="Choisir un fournisseur..." /></SelectTrigger>
                   <SelectContent>
                     {suppliers.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
@@ -82,7 +82,7 @@ export function NewCommandeClient({
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">DA liée (optionnel)</Label>
-                <Select value={requestId} onValueChange={(v) => selectDA(v || "")}>
+                <Select value={requestId} onValueChange={(v) => selectDA(v || "")} itemToStringLabel={(v: string) => { if (!v) return "Aucune"; const r = approvedRequests.find(r => r.id === v); return r ? `${r.number} — ${r.stationName}` : v; }}>
                   <SelectTrigger><SelectValue placeholder="Aucune" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">Aucune</SelectItem>

@@ -133,7 +133,7 @@ export function VersementsDFClient({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v ?? "ALL")}>
+        <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v ?? "ALL")} itemToStringLabel={(v: string) => ({ ALL: "Tous statuts", EN_ATTENTE: "En attente", VALIDE: "Validés", REJETE: "Rejetés" })[v] ?? v}>
           <SelectTrigger className="w-40 h-9 text-sm">
             <SelectValue />
           </SelectTrigger>
@@ -144,7 +144,7 @@ export function VersementsDFClient({
             <SelectItem value="REJETE">Rejetés</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={filterRetard} onValueChange={(v) => setFilterRetard(v ?? "ALL")}>
+        <Select value={filterRetard} onValueChange={(v) => setFilterRetard(v ?? "ALL")} itemToStringLabel={(v: string) => ({ ALL: "Tous délais", RETARD: "En retard seulement", NORMAL: "Jour J seulement" })[v] ?? v}>
           <SelectTrigger className="w-44 h-9 text-sm">
             <SelectValue />
           </SelectTrigger>

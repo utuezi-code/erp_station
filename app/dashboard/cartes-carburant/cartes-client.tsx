@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, CreditCard, Building2, Fuel, ArrowRight } from "lucide-react";
 import { saveClient, saveCarte, saveTransaction } from "./actions";
@@ -203,14 +203,14 @@ export function CartesClient({
                                 <form onSubmit={(e) => { e.preventDefault(); handle(() => saveTransaction(new FormData(e.currentTarget)), () => setOpenTx(null)); }} className="space-y-3 mt-2">
                                   <input type="hidden" name="carteId" value={carte.id} />
                                   <div><Label>Station *</Label>
-                                    <Select name="stationId">
-                                      <SelectTrigger className="mt-1 w-full"><span>Choisir...</span></SelectTrigger>
+                                    <Select name="stationId" itemToStringLabel={(v: string) => stations.find(s => s.id === v)?.name ?? v}>
+                                      <SelectTrigger className="mt-1 w-full"><SelectValue placeholder="Choisir..." /></SelectTrigger>
                                       <SelectContent>{stations.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                                     </Select>
                                   </div>
                                   <div><Label>Carburant</Label>
-                                    <Select name="fuelId" onValueChange={(v) => { const f = fuels.find((f) => f.id === v); setSelectedFuelPrice(f?.salePrice ?? 0); }}>
-                                      <SelectTrigger className="mt-1 w-full"><span>Choisir...</span></SelectTrigger>
+                                    <Select name="fuelId" onValueChange={(v) => { const f = fuels.find((f) => f.id === v); setSelectedFuelPrice(f?.salePrice ?? 0); }} itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
+                                      <SelectTrigger className="mt-1 w-full"><SelectValue placeholder="Choisir..." /></SelectTrigger>
                                       <SelectContent>{fuels.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
                                     </Select>
                                   </div>

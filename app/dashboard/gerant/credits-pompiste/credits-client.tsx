@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValueLabel } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, CheckCircle, Trash2, Clock, ChevronDown, ChevronUp, User } from "lucide-react";
@@ -193,7 +193,7 @@ export function CreditsClient({ stationId, pompistes, ventes, clientNoms = [] }:
               <label className="text-xs text-gray-500 mb-1 block">Pompiste</label>
               <Select value={pompisteId} onValueChange={(v) => setPompisteId(v ?? "")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choisir un pompiste" />
+                  <SelectValueLabel label={pompistes.find(p => p.id === pompisteId)?.name} placeholder="Choisir un pompiste" />
                 </SelectTrigger>
                 <SelectContent>
                   {pompistes.map((p) => (
@@ -270,7 +270,7 @@ export function CreditsClient({ stationId, pompistes, ventes, clientNoms = [] }:
           {viewMode === "LISTE" && (
             <Select value={filterStatus} onValueChange={(v) => setFilterStatus((v ?? "ALL") as any)}>
               <SelectTrigger className="w-36 h-7 text-xs">
-                <SelectValue />
+                <SelectValueLabel label={{ ALL: "Toutes", PENDING: "En attente", PAID: "Réglées" }[filterStatus]} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">Toutes</SelectItem>
