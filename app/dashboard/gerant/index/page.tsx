@@ -10,8 +10,12 @@ export default async function IndexPage({ searchParams }: { searchParams: Promis
 
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const yesterdayDate = new Date(now);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, "0")}-${String(yesterdayDate.getDate()).padStart(2, "0")}`;
   const selectedDate = params.date || today;
-  const isToday = selectedDate === today;
+  // GERANT can edit today OR yesterday (to catch up missed entries)
+  const isToday = selectedDate === today || selectedDate === yesterday;
   const selectedStation = params.stationId || user.stationId;
 
   if (!selectedStation) {

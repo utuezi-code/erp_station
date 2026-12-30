@@ -31,12 +31,15 @@ export async function saveIndex(formData: FormData) {
     throw new Error("Accès refusé : vous ne pouvez saisir des index que pour votre propre station.");
   }
 
-  // Date guard: GERANT can only edit today's indexes
+  // Date guard: GERANT can only edit today's or yesterday's indexes
   if (userRole === "GERANT") {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    if (data.date !== today) {
-      throw new Error("Vous ne pouvez modifier les index que pour la date du jour.");
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yd = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
+    if (data.date !== today && data.date !== yd) {
+      throw new Error("Vous ne pouvez modifier les index que pour aujourd'hui ou la journée d'hier.");
     }
   }
 

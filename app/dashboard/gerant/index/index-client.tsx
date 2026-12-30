@@ -116,7 +116,7 @@ export function IndexClientPage({ stationId, selectedDate, pumps, indexMap, user
         <Button variant="outline" size="sm" onClick={() => changeDate(1)}><ChevronRight className="w-4 h-4" /></Button>
         {!canEdit && (
         <div className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-500 text-xs font-medium">
-          Consultation uniquement — modification impossible sur les jours passés
+          Consultation uniquement — modification possible aujourd'hui et hier uniquement
         </div>
       )}
       {canValidate && !allValidated && (

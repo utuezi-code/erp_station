@@ -36,11 +36,13 @@ export async function saveLivraison(formData: FormData) {
     throw new Error("Accès refusé : vous ne pouvez saisir des livraisons que pour votre propre station.");
   }
 
+  const deliveryDate = new Date(data.date);
+
   await db.fuelDelivery.create({
     data: {
       stationId: data.stationId,
       fuelId: data.fuelId,
-      date: new Date(data.date),
+      date: deliveryDate,
       quantity: data.quantity,
       blNumber: data.blNumber,
       truckNumber: data.truckNumber,
@@ -48,6 +50,55 @@ export async function saveLivraison(formData: FormData) {
       miseADispoId: data.miseADispoId || null,
     },
   });
+
+  // Synchroniser le stock de cuve : trouver la cuve du carburant livré
+  const tank = await db.tank.findFirst({
+    where: { stationId: data.stationId, fuelId: data.fuelId, active: true },
+  });
+
+  if (tank) {
+    const existing = await db.tankMovement.findUnique({
+      where: { tankId_date: { tankId: tank.id, date: deliveryDate } },
+    });
+
+    if (existing) {
+      // Ajouter la quantité livrée au champ delivery existant
+      const newDelivery = Number(existing.delivery) + data.quantity;
+      const newTheoretical = Number(existing.openingStock) + newDelivery + Number(existing.transfer);
+      // Recalculer en soustrayant les ventes du jour
+      const salesVolume = await db.dailyIndex.aggregate({
+        where: { stationId: data.stationId, date: deliveryDate, nozzle: { fuelId: data.fuelId } },
+        _sum: { volumeSold: true },
+      });
+      const sold = Number(salesVolume._sum.volumeSold || 0);
+      const theoreticalStock = newTheoretical - sold;
+      const gap = existing.physicalStock !== null ? Number(existing.physicalStock) - theoreticalStock : undefined;
+      await db.tankMovement.update({
+        where: { tankId_date: { tankId: tank.id, date: deliveryDate } },
+        data: {
+          delivery: newDelivery,
+          theoreticalStock,
+          ...(gap !== undefined ? { gap } : {}),
+        },
+      });
+    } else {
+      // Pas encore de mouvement ce jour → créer avec openingStock = 0
+      // Le gérant devra corriger l'openingStock via la page stocks
+      await db.tankMovement.create({
+        data: {
+          tankId: tank.id,
+          stationId: data.stationId,
+          fuelId: data.fuelId,
+          date: deliveryDate,
+          openingStock: 0,
+          delivery: data.quantity,
+          transfer: 0,
+          theoreticalStock: data.quantity,
+        },
+      });
+    }
+    revalidatePath("/dashboard/gerant/stocks");
+  }
 
   // Si liée à une MD → passer la MD à LIVREE
   if (data.miseADispoId) {
