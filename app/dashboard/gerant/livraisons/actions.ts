@@ -13,7 +13,7 @@ const schema = z.object({
   blNumber: z.string().optional(),
   truckNumber: z.string().optional(),
   depot: z.string().optional(),
-  miseADispoId: z.string().optional(),
+  miseADispoId: z.string().min(1, "Une mise à disposition est obligatoire pour enregistrer une livraison."),
 });
 
 export async function saveLivraison(formData: FormData) {
@@ -29,7 +29,7 @@ export async function saveLivraison(formData: FormData) {
     blNumber: formData.get("blNumber") || undefined,
     truckNumber: formData.get("truckNumber") || undefined,
     depot: formData.get("depot") || undefined,
-    miseADispoId: formData.get("miseADispoId") || undefined,
+    miseADispoId: formData.get("miseADispoId") as string,
   });
 
   if (userRole === "GERANT" && data.stationId !== userStationId) {
@@ -47,7 +47,7 @@ export async function saveLivraison(formData: FormData) {
       blNumber: data.blNumber,
       truckNumber: data.truckNumber,
       depot: data.depot,
-      miseADispoId: data.miseADispoId || null,
+      miseADispoId: data.miseADispoId,
     },
   });
 
@@ -100,14 +100,12 @@ export async function saveLivraison(formData: FormData) {
     revalidatePath("/dashboard/gerant/stocks");
   }
 
-  // Si liée à une MD → passer la MD à LIVREE
-  if (data.miseADispoId) {
-    await db.miseADisposition.update({
-      where: { id: data.miseADispoId },
-      data: { status: "LIVREE" },
-    });
-    revalidatePath("/dashboard/approvisionnement/mises-a-disposition");
-  }
+  // Passer la MD à LIVREE (obligatoire)
+  await db.miseADisposition.update({
+    where: { id: data.miseADispoId },
+    data: { status: "LIVREE" },
+  });
+  revalidatePath("/dashboard/approvisionnement/mises-a-disposition");
 
   revalidatePath("/dashboard/gerant/livraisons");
   return { success: true };

@@ -10,7 +10,7 @@ export default async function LivraisonsPage() {
 
   if (!stationId) return <p className="text-gray-500">Aucune station assignée.</p>;
 
-  const [station, deliveries, fuels, pendingMDs] = await Promise.all([
+  const [station, deliveries, pendingMDs] = await Promise.all([
     db.station.findUnique({ where: { id: stationId }, select: { id: true, name: true } }),
     db.fuelDelivery.findMany({
       where: { stationId },
@@ -21,10 +21,9 @@ export default async function LivraisonsPage() {
       orderBy: { date: "desc" },
       take: 30,
     }),
-    db.fuel.findMany({ where: { active: true }, select: { id: true, name: true } }),
     db.miseADisposition.findMany({
       where: { stationId, status: "EMISE" },
-      include: { fuel: { select: { name: true, code: true, unit: true } } },
+      include: { fuel: { select: { id: true, name: true, code: true, unit: true } } },
       orderBy: { date: "desc" },
     }),
   ]);
@@ -38,7 +37,6 @@ export default async function LivraisonsPage() {
       <LivraisonsClient
         stationId={stationId}
         deliveries={serialize(deliveries)}
-        fuels={fuels}
         pendingMDs={serialize(pendingMDs)}
       />
     </div>

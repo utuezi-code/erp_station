@@ -4,10 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Truck, Link as LinkIcon } from "lucide-react";
+import { Truck, Link as LinkIcon, AlertTriangle } from "lucide-react";
 import { saveLivraison } from "./actions";
 import { toast } from "sonner";
 
@@ -18,7 +17,7 @@ interface MD {
   number: string;
   date: string | Date;
   quantity: number;
-  fuel: { name: string; code: string; unit: string };
+  fuel: { id: string; name: string; code: string; unit: string };
 }
 
 interface Delivery {
@@ -32,26 +31,26 @@ interface Delivery {
   miseADispo?: { number: string; status: string } | null;
 }
 
-export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
+export function LivraisonsClient({ stationId, deliveries, pendingMDs }: {
   stationId: string;
   deliveries: Delivery[];
-  fuels: { id: string; name: string }[];
   pendingMDs: MD[];
 }) {
-  const [open, setOpen] = useState(false);
+  const [linkedMD, setLinkedMD] = useState<MD | null>(null);
   const [loading, setLoading] = useState(false);
-  const [linkedMD, setLinkedMD] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!linkedMD) return;
     setLoading(true);
     const fd = new FormData(e.currentTarget);
-    if (linkedMD) fd.set("miseADispoId", linkedMD);
+    fd.set("stationId", stationId);
+    fd.set("miseADispoId", linkedMD.id);
+    fd.set("fuelId", linkedMD.fuel.id);
     try {
       await saveLivraison(fd);
-      toast.success("Livraison enregistrée." + (linkedMD ? " Mise à disposition marquée livrée." : ""));
-      setOpen(false);
-      setLinkedMD("");
+      toast.success(`Livraison confirmée — MD ${linkedMD.number} marquée livrée.`);
+      setLinkedMD(null);
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -59,30 +58,44 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
     }
   }
 
-  const selectedMD = pendingMDs.find((m) => m.id === linkedMD);
-
   return (
     <>
       {/* MDs en attente */}
-      {pendingMDs.length > 0 && (
-        <div className="mb-6 bg-blue-50 border border-blue-200 rounded-2xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Truck className="w-4 h-4 text-blue-600" />
-            <p className="text-sm font-semibold text-blue-800">
-              {pendingMDs.length} mise{pendingMDs.length > 1 ? "s" : ""} à disposition en attente de livraison
-            </p>
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-3">
+          <Truck className="w-4 h-4 text-blue-600" />
+          <p className="text-sm font-semibold text-gray-800">
+            Mises à disposition en attente
+            {pendingMDs.length > 0 && (
+              <span className="ml-2 bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-medium">
+                {pendingMDs.length}
+              </span>
+            )}
+          </p>
+        </div>
+
+        {pendingMDs.length === 0 ? (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-amber-800">Aucune mise à disposition en attente</p>
+              <p className="text-xs text-amber-600 mt-1">
+                Une livraison ne peut être enregistrée que si le service approvisionnement a émis une mise à disposition pour votre station. Contactez le service commercial si un camion est attendu.
+              </p>
+            </div>
           </div>
+        ) : (
           <div className="space-y-2">
             {pendingMDs.map((md) => (
-              <div key={md.id} className="flex items-center justify-between bg-white rounded-xl px-4 py-2.5 border border-blue-100">
+              <div key={md.id} className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
                 <div>
                   <p className="text-sm font-semibold text-gray-800">{md.number}</p>
                   <p className="text-xs text-gray-500">
-                    {md.fuel.name} · {fmt(md.quantity)} {md.fuel.unit} · {new Date(md.date).toLocaleDateString("fr-CI")}
+                    {md.fuel.name} · {fmt(md.quantity)} {md.fuel.unit} · émis le {new Date(md.date).toLocaleDateString("fr-CI")}
                   </p>
                 </div>
                 <button
-                  onClick={() => { setLinkedMD(md.id); setOpen(true); }}
+                  onClick={() => setLinkedMD(md)}
                   className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-1"
                 >
                   <LinkIcon className="w-3 h-3" /> Confirmer réception
@@ -90,16 +103,14 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      <div className="flex justify-end mb-4">
-        <Button onClick={() => { setLinkedMD(""); setOpen(true); }} className="bg-[#0369A1] hover:bg-blue-700">
-          <Plus className="w-4 h-4 mr-2" /> Nouvelle livraison
-        </Button>
+        )}
       </div>
 
+      {/* Historique */}
       <div className="bg-white rounded-xl border overflow-x-auto">
+        <div className="px-5 py-3 border-b border-slate-50">
+          <p className="text-sm font-semibold text-slate-800">Historique des livraisons</p>
+        </div>
         <Table>
           <TableHeader>
             <TableRow>
@@ -109,7 +120,7 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
               <TableHead>N° BL</TableHead>
               <TableHead>Camion</TableHead>
               <TableHead>Dépôt</TableHead>
-              <TableHead>MD liée</TableHead>
+              <TableHead>MD</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -126,7 +137,9 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
                     <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">
                       {d.miseADispo.number}
                     </span>
-                  ) : "—"}
+                  ) : (
+                    <span className="text-xs text-slate-400">—</span>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -139,75 +152,59 @@ export function LivraisonsClient({ stationId, deliveries, fuels, pendingMDs }: {
         </Table>
       </div>
 
-      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setLinkedMD(""); }}>
+      {/* Dialog confirmation réception */}
+      <Dialog open={!!linkedMD} onOpenChange={(v) => { if (!v) setLinkedMD(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              {selectedMD ? `Confirmer réception — ${selectedMD.number}` : "Enregistrer une livraison"}
-            </DialogTitle>
+            <DialogTitle>Confirmer la réception — {linkedMD?.number}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <input type="hidden" name="stationId" value={stationId} />
+          {linkedMD && (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Infos MD (lecture seule) */}
+              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-sm space-y-1">
+                <p><span className="text-slate-500">Carburant :</span> <strong>{linkedMD.fuel.name}</strong></p>
+                <p><span className="text-slate-500">Quantité attendue :</span> <strong>{fmt(linkedMD.quantity)} {linkedMD.fuel.unit}</strong></p>
+                <p><span className="text-slate-500">Date MD :</span> {new Date(linkedMD.date).toLocaleDateString("fr-CI")}</p>
+              </div>
 
-            {/* Lier à une MD */}
-            <div className="space-y-2">
-              <Label>Mise à disposition GESTOCI</Label>
-              <Select value={linkedMD} onValueChange={(v) => setLinkedMD(v ?? "")} itemToStringLabel={(v: string) => { if (!v) return ""; const md = pendingMDs.find(m => m.id === v); return md ? `${md.number} — ${md.fuel.name}` : v; }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Aucune MD liée (livraison directe)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Aucune MD liée</SelectItem>
-                  {pendingMDs.map((md) => (
-                    <SelectItem key={md.id} value={md.id}>
-                      {md.number} — {md.fuel.name} {fmt(md.quantity)} {md.fuel.unit}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {selectedMD && (
-                <p className="text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg">
-                  En liant cette livraison, la MD {selectedMD.number} sera automatiquement marquée <strong>Livrée</strong>.
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Date</Label>
-                <Input name="date" type="date" defaultValue={new Date().toISOString().split("T")[0]} required />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Date de réception *</Label>
+                  <Input name="date" type="date" defaultValue={new Date().toISOString().split("T")[0]} required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Quantité reçue (L) *</Label>
+                  <Input
+                    name="quantity"
+                    type="number"
+                    step="0.001"
+                    min="1"
+                    defaultValue={String(linkedMD.quantity)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2"><Label>N° BL</Label><Input name="blNumber" /></div>
+                <div className="space-y-2"><Label>N° Camion</Label><Input name="truckNumber" /></div>
               </div>
               <div className="space-y-2">
-                <Label>Carburant</Label>
-                <Select name="fuelId" required itemToStringLabel={(v: string) => fuels.find(f => f.id === v)?.name ?? v}>
-                  <SelectTrigger><SelectValue placeholder="Choisir..." /></SelectTrigger>
-                  <SelectContent>{fuels.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
-                </Select>
+                <Label>Dépôt</Label>
+                <Input name="depot" defaultValue="GESTOCI" />
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Quantité livrée (L)</Label>
-              <Input
-                name="quantity"
-                type="number"
-                step="0.001"
-                min="1"
-                required
-                defaultValue={selectedMD ? String(selectedMD.quantity) : undefined}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>N° BL</Label><Input name="blNumber" /></div>
-              <div className="space-y-2"><Label>N° Camion</Label><Input name="truckNumber" /></div>
-            </div>
-            <div className="space-y-2"><Label>Dépôt</Label><Input name="depot" defaultValue="GESTOCI" /></div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => { setOpen(false); setLinkedMD(""); }}>Annuler</Button>
-              <Button type="submit" disabled={loading} className="bg-[#0369A1] hover:bg-blue-700">
-                {loading ? "..." : "Enregistrer"}
-              </Button>
-            </DialogFooter>
-          </form>
+
+              <p className="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
+                En confirmant, la MD <strong>{linkedMD.number}</strong> sera automatiquement marquée <strong>Livrée</strong>.
+              </p>
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setLinkedMD(null)}>Annuler</Button>
+                <Button type="submit" disabled={loading} className="bg-[#0369A1] hover:bg-blue-700">
+                  {loading ? "..." : "Confirmer la réception"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </>
