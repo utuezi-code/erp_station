@@ -63,7 +63,7 @@ export default async function MisesADispositionPage() {
         ))}
       </div>
 
-      <MDClient mds={serialize(mds)} fuels={fuels} stations={stations} canCreate={canCreate} />
+      <MDClient mds={serialize(mds)} fuels={fuels} stations={stations} canCreate={canCreate} isGerant={role === "GERANT"} />
     </div>
   );
 }

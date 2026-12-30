@@ -22,6 +22,7 @@ interface Props {
   fuels: { id: string; name: string; code: string }[];
   stations: { id: string; name: string; code: string }[];
   canCreate: boolean;
+  isGerant?: boolean;
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; next?: string; nextLabel?: string }> = {
@@ -32,7 +33,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; next?: strin
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-CI").format(n);
 
-export function MDClient({ mds, fuels, stations }: Props) {
+export function MDClient({ mds, fuels, stations, isGerant }: Props) {
   const [stationFilter, setStationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [fuelFilter, setFuelFilter] = useState("all");
@@ -61,11 +62,13 @@ export function MDClient({ mds, fuels, stations }: Props) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="flex flex-wrap gap-2 px-5 py-4 border-b border-gray-50">
-        <select value={stationFilter} onChange={(e) => setStationFilter(e.target.value)}
-          className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5">
-          <option value="all">Toutes les stations</option>
-          {stations.map((s) => <option key={s.id} value={s.code}>{s.name}</option>)}
-        </select>
+        {!isGerant && (
+          <select value={stationFilter} onChange={(e) => setStationFilter(e.target.value)}
+            className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5">
+            <option value="all">Toutes les stations</option>
+            {stations.map((s) => <option key={s.id} value={s.code}>{s.name}</option>)}
+          </select>
+        )}
         <select value={fuelFilter} onChange={(e) => setFuelFilter(e.target.value)}
           className="text-xs border border-gray-200 rounded-lg px-2.5 py-1.5">
           <option value="all">Tous les produits</option>
