@@ -20,6 +20,9 @@ const FRAIS_TYPES: Record<string, string> = {
   TRANSPORT: "Transport",
   TAXE: "Taxe / Impôt",
   COMMISSION: "Commission",
+  CONSOMMATION_CITERNE: "Consommation citernes",
+  CONTROLE_MINES: "Contrôle Ministère des Mines",
+  CONTROLE_COMMERCE: "Contrôle Ministère du Commerce",
   AUTRE: "Autre",
 };
 

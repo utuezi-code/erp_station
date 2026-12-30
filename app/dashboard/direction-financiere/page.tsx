@@ -130,7 +130,11 @@ export default async function DirectionFinancierePage() {
   const FRAIS_LABELS: Record<string, string> = {
     CONTRE_PLEIN: "Contre-plein", SALAIRE: "Salaires", EAU: "Eau",
     ELECTRICITE: "Électricité", SECURITE: "Sécurité", MAINTENANCE: "Maintenance",
-    TRANSPORT: "Transport", TAXE: "Taxes", COMMISSION: "Commissions", AUTRE: "Autres",
+    TRANSPORT: "Transport", TAXE: "Taxes", COMMISSION: "Commissions",
+    CONSOMMATION_CITERNE: "Consommation citernes",
+    CONTROLE_MINES: "Contrôle Min. des Mines",
+    CONTROLE_COMMERCE: "Contrôle Min. du Commerce",
+    AUTRE: "Autres",
   };
   const totalFrais = fraisMonth.reduce((s, r) => s + Number(r._sum.montant || 0), 0);
   const totalFacturesPaiesMois = Number(invoicesPaidMonth._sum.amountTTC || 0);

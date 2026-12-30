@@ -32,6 +32,17 @@ const STATUS_COLORS: Record<string, string> = {
 
 const FRAIS_LABELS: Record<string, string> = {
   CONTRE_PLEIN: "Contre-plein",
+  SALAIRE: "Salaire",
+  EAU: "Eau",
+  ELECTRICITE: "Électricité",
+  SECURITE: "Sécurité",
+  MAINTENANCE: "Maintenance",
+  TRANSPORT: "Transport",
+  TAXE: "Taxe / Impôt",
+  COMMISSION: "Commission",
+  CONSOMMATION_CITERNE: "Consommation citernes",
+  CONTROLE_MINES: "Contrôle Min. des Mines",
+  CONTROLE_COMMERCE: "Contrôle Min. du Commerce",
   AUTRE: "Autre charge",
 };
 

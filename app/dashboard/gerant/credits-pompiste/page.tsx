@@ -22,6 +22,9 @@ export default async function CreditsPompistePage() {
     }),
   ]);
 
+  // Liste des noms de clients uniques (pour l'autocomplétion)
+  const clientNoms = [...new Set(ventes.map((v) => v.clientNom))].sort();
+
   return (
     <div>
       <div className="mb-6">
@@ -32,6 +35,7 @@ export default async function CreditsPompistePage() {
         stationId={stationId}
         pompistes={serialize(pompistes)}
         ventes={serialize(ventes)}
+        clientNoms={clientNoms}
       />
     </div>
   );
