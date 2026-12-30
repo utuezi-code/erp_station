@@ -53,6 +53,7 @@ const navGroups: NavGroup[] = [
       { label: "Crédits pompistes", href: "/dashboard/gerant/credits-pompiste", icon: CreditCard, roles: ["GERANT"] },
       { label: "Versements", href: "/dashboard/gerant/versements", icon: ArrowUpCircle, roles: ["GERANT"] },
       { label: "Livraisons", href: "/dashboard/gerant/livraisons", icon: Package, roles: ["GERANT"] },
+      { label: "Demandes carburant", href: "/dashboard/gerant/demandes-carburant", icon: Fuel, roles: ["GERANT"] },
       { label: "Pompistes", href: "/dashboard/pompistes", icon: HardHat, roles: ["GERANT"] },
     ],
   },
@@ -79,6 +80,7 @@ const navGroups: NavGroup[] = [
       { label: "Bons de commande SIR", href: "/dashboard/commercial/sir-orders", icon: ShoppingCart, roles: [DC, DF, DG, "ADMIN"] },
       { label: "Stock GESTOCI", href: "/dashboard/commercial/gestoci", icon: Warehouse, roles: [DC, DF, DG, "ADMIN"] },
       { label: "Mises à disposition", href: "/dashboard/approvisionnement/mises-a-disposition", icon: Truck, roles: ["ADMIN", "RESPONSABLE_SERVICE", DC, DF, DG, "GERANT"] },
+      { label: "Demandes carburant", href: "/dashboard/approvisionnement/demandes-carburant", icon: Fuel, roles: ["ADMIN", "RESPONSABLE_SERVICE", DC, DF, DG] },
     ],
   },
 
