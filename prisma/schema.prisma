@@ -155,6 +155,8 @@ model User {
   fuelPriceProposals     FuelPriceProposal[]     @relation("FuelPriceProposalUser")
   rupturesCreees         RuptureStock[]          @relation("RuptureStockCreatedBy")
   rupturesResolues       RuptureStock[]          @relation("RuptureStockResolvedBy")
+  demandesCarburantCrees DemandeCarburant[]      @relation("DemandeCarburantCreatedBy")
+  demandesCarburantTraitees DemandeCarburant[]   @relation("DemandeCarburantRespondedBy")
 
   @@index([email])
   @@index([stationId])
@@ -241,6 +243,7 @@ model Station {
   ventesCredit           VenteCreditPompiste[]
   clientsPompiste        ClientPompiste[]
   rupturesStock          RuptureStock[]
+  demandesCarburant      DemandeCarburant[]
 
   @@index([regionId])
 }
@@ -290,6 +293,7 @@ model Fuel {
   clientConditions       ClientConditionCarburant[]
   priceProposals         FuelPriceProposal[]
   rupturesStock          RuptureStock[]
+  demandesCarburant      DemandeCarburant[]
 }
 
 // ─── POMPES & PISTOLETS ───────────────────────────────────────────────────────
@@ -872,11 +876,36 @@ model MiseADisposition {
   note        String?
   createdAt   DateTime @default(now())
 
-  gestociMovements GESTOCIMovement[]
-  fuelDeliveries   FuelDelivery[]
+  gestociMovements  GESTOCIMovement[]
+  fuelDeliveries    FuelDelivery[]
+  demandesCarburant DemandeCarburant[]
 
   @@index([stationId])
   @@index([fuelId])
+}
+
+model DemandeCarburant {
+  id            String    @id @default(cuid())
+  number        String    @unique
+  stationId     String
+  station       Station   @relation(fields: [stationId], references: [id])
+  fuelId        String
+  fuel          Fuel      @relation(fields: [fuelId], references: [id])
+  quantity      Decimal   @db.Decimal(14, 3)
+  message       String?
+  status        String    @default("EN_ATTENTE") // EN_ATTENTE | APPROUVEE | REFUSEE
+  createdById   String
+  createdBy     User      @relation("DemandeCarburantCreatedBy", fields: [createdById], references: [id])
+  respondedAt   DateTime?
+  respondedById String?
+  respondedBy   User?     @relation("DemandeCarburantRespondedBy", fields: [respondedById], references: [id])
+  refusRaison   String?
+  miseADispoId  String?
+  miseADispo    MiseADisposition? @relation(fields: [miseADispoId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([stationId, status])
 }
 
 // ─── MODULE COMMERCIAL ───────────────────────────────────────────────────────
