@@ -31,31 +31,63 @@ interface Delivery {
   miseADispo?: { number: string; status: string } | null;
 }
 
+interface FormValues {
+  date: string;
+  quantity: string;
+  blNumber: string;
+  truckNumber: string;
+  depot: string;
+}
+
 export function LivraisonsClient({ stationId, deliveries, pendingMDs }: {
   stationId: string;
   deliveries: Delivery[];
   pendingMDs: MD[];
 }) {
   const [linkedMD, setLinkedMD] = useState<MD | null>(null);
+  const [step, setStep] = useState<"form" | "confirm">("form");
+  const [formValues, setFormValues] = useState<FormValues | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!linkedMD) return;
-    setLoading(true);
     const fd = new FormData(e.currentTarget);
+    setFormValues({
+      date: fd.get("date") as string,
+      quantity: fd.get("quantity") as string,
+      blNumber: fd.get("blNumber") as string,
+      truckNumber: fd.get("truckNumber") as string,
+      depot: fd.get("depot") as string,
+    });
+    setStep("confirm");
+  }
+
+  async function handleConfirm() {
+    if (!linkedMD || !formValues) return;
+    setLoading(true);
+    const fd = new FormData();
     fd.set("stationId", stationId);
     fd.set("miseADispoId", linkedMD.id);
     fd.set("fuelId", linkedMD.fuel.id);
+    Object.entries(formValues).forEach(([k, v]) => fd.set(k, v));
     try {
       await saveLivraison(fd);
       toast.success(`Livraison confirmée — MD ${linkedMD.number} marquée livrée.`);
       setLinkedMD(null);
+      setStep("form");
+      setFormValues(null);
     } catch (err: any) {
       toast.error(err.message);
+      setStep("form");
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleClose() {
+    setLinkedMD(null);
+    setStep("form");
+    setFormValues(null);
   }
 
   return (
@@ -152,21 +184,19 @@ export function LivraisonsClient({ stationId, deliveries, pendingMDs }: {
         </Table>
       </div>
 
-      {/* Dialog confirmation réception */}
-      <Dialog open={!!linkedMD} onOpenChange={(v) => { if (!v) setLinkedMD(null); }}>
+      {/* Dialog — Étape 1 : Formulaire */}
+      <Dialog open={!!linkedMD && step === "form"} onOpenChange={(v) => { if (!v) handleClose(); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Confirmer la réception — {linkedMD?.number}</DialogTitle>
+            <DialogTitle>Réception — {linkedMD?.number}</DialogTitle>
           </DialogHeader>
           {linkedMD && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Infos MD (lecture seule) */}
+            <form onSubmit={handleFormSubmit} className="space-y-4">
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-sm space-y-1">
                 <p><span className="text-slate-500">Carburant :</span> <strong>{linkedMD.fuel.name}</strong></p>
                 <p><span className="text-slate-500">Quantité attendue :</span> <strong>{fmt(linkedMD.quantity)} {linkedMD.fuel.unit}</strong></p>
                 <p><span className="text-slate-500">Date MD :</span> {new Date(linkedMD.date).toLocaleDateString("fr-CI")}</p>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Date de réception *</Label>
@@ -174,14 +204,7 @@ export function LivraisonsClient({ stationId, deliveries, pendingMDs }: {
                 </div>
                 <div className="space-y-2">
                   <Label>Quantité reçue (L) *</Label>
-                  <Input
-                    name="quantity"
-                    type="number"
-                    step="0.001"
-                    min="1"
-                    defaultValue={String(linkedMD.quantity)}
-                    required
-                  />
+                  <Input name="quantity" type="number" step="0.001" min="1" defaultValue={String(linkedMD.quantity)} required />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -192,18 +215,55 @@ export function LivraisonsClient({ stationId, deliveries, pendingMDs }: {
                 <Label>Dépôt</Label>
                 <Input name="depot" defaultValue="GESTOCI" />
               </div>
-
-              <p className="text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">
-                En confirmant, la MD <strong>{linkedMD.number}</strong> sera automatiquement marquée <strong>Livrée</strong>.
-              </p>
-
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setLinkedMD(null)}>Annuler</Button>
-                <Button type="submit" disabled={loading} className="bg-[#0369A1] hover:bg-blue-700">
-                  {loading ? "..." : "Confirmer la réception"}
-                </Button>
+                <Button type="button" variant="outline" onClick={handleClose}>Annuler</Button>
+                <Button type="submit" className="bg-[#0369A1] hover:bg-blue-700">Continuer →</Button>
               </DialogFooter>
             </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog — Étape 2 : Confirmation */}
+      <Dialog open={!!linkedMD && step === "confirm"} onOpenChange={(v) => { if (!v) handleClose(); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirmer l'enregistrement</DialogTitle>
+          </DialogHeader>
+          {linkedMD && formValues && (
+            <div className="space-y-4">
+              <p className="text-sm text-slate-600">Vérifiez les informations avant de valider définitivement :</p>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">MD liée</span>
+                  <strong>{linkedMD.number}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Carburant</span>
+                  <strong>{linkedMD.fuel.name}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Quantité reçue</span>
+                  <strong>{fmt(Number(formValues.quantity))} {linkedMD.fuel.unit}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Date de réception</span>
+                  <strong>{new Date(formValues.date).toLocaleDateString("fr-CI")}</strong>
+                </div>
+                {formValues.blNumber && <div className="flex justify-between"><span className="text-slate-500">N° BL</span><strong>{formValues.blNumber}</strong></div>}
+                {formValues.truckNumber && <div className="flex justify-between"><span className="text-slate-500">N° Camion</span><strong>{formValues.truckNumber}</strong></div>}
+                {formValues.depot && <div className="flex justify-between"><span className="text-slate-500">Dépôt</span><strong>{formValues.depot}</strong></div>}
+              </div>
+              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
+                Cette action est irréversible. La MD <strong>{linkedMD.number}</strong> sera marquée <strong>Livrée</strong> et le stock de la cuve sera mis à jour.
+              </p>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setStep("form")}>← Modifier</Button>
+                <Button onClick={handleConfirm} disabled={loading} className="bg-green-600 hover:bg-green-700">
+                  {loading ? "Enregistrement..." : "Valider définitivement"}
+                </Button>
+              </DialogFooter>
+            </div>
           )}
         </DialogContent>
       </Dialog>
