@@ -68,49 +68,50 @@ export async function approuverDemande(id: string, unitPrice: number) {
   const mdCount = await db.miseADisposition.count();
   const mdNumber = `MD-${new Date().getFullYear()}-${String(mdCount + 1).padStart(4, "0")}`;
   const totalAmount = qty * unitPrice;
-  const today = new Date();
+  const now = new Date();
+  // @db.Date fields need a date-only value — strip time by using ISO date string
+  const dateOnly = new Date(now.toISOString().slice(0, 10));
 
-  const md = await db.miseADisposition.create({
-    data: {
-      number: mdNumber,
-      date: today,
-      stationId: demande.stationId,
-      fuelId: demande.fuelId,
-      quantity: qty,
-      unitPrice,
-      totalAmount,
-      status: "EMISE",
-      note: `Demande carburant ${demande.number}`,
-    },
-  });
+  const [md] = await db.$transaction([
+    db.miseADisposition.create({
+      data: {
+        number: mdNumber,
+        date: dateOnly,
+        stationId: demande.stationId,
+        fuelId: demande.fuelId,
+        quantity: qty,
+        unitPrice,
+        totalAmount,
+        status: "EMISE",
+        note: `Demande carburant ${demande.number}`,
+      },
+    }),
+  ]);
 
-  // Sortie GESTOCI
-  await db.gESTOCIMovement.create({
-    data: {
-      date: today,
-      fuelId: demande.fuelId,
-      type: "SORTIE",
-      quantity: qty,
-      reference: mdNumber,
-      miseADispoId: md.id,
-    },
-  });
-
-  // Marquer la demande approuvée
-  await db.demandeCarburant.update({
-    where: { id },
-    data: { status: "APPROUVEE", respondedAt: new Date(), respondedById: userId, miseADispoId: md.id },
-  });
-
-  // Alerte pour le gérant
-  await db.alert.create({
-    data: {
-      stationId: demande.stationId,
-      type: "DEMANDE_CARBURANT_APPROUVEE",
-      level: "INFO",
-      message: `Demande ${demande.number} approuvée — ${qty.toLocaleString("fr-CI")} L de ${demande.fuel.name}. MD ${mdNumber} émise, livraison en cours.`,
-    },
-  });
+  await db.$transaction([
+    db.gESTOCIMovement.create({
+      data: {
+        date: dateOnly,
+        fuelId: demande.fuelId,
+        type: "SORTIE",
+        quantity: qty,
+        reference: mdNumber,
+        miseADispoId: md.id,
+      },
+    }),
+    db.demandeCarburant.update({
+      where: { id },
+      data: { status: "APPROUVEE", respondedAt: now, respondedById: userId, miseADispoId: md.id },
+    }),
+    db.alert.create({
+      data: {
+        stationId: demande.stationId,
+        type: "DEMANDE_CARBURANT_APPROUVEE",
+        level: "INFO",
+        message: `Demande ${demande.number} approuvée — ${qty.toLocaleString("fr-CI")} L de ${demande.fuel.name}. MD ${mdNumber} émise, livraison en cours.`,
+      },
+    }),
+  ]);
 
   REVALIDATE.forEach((p) => revalidatePath(p));
   revalidatePath("/dashboard/approvisionnement/mises-a-disposition");
