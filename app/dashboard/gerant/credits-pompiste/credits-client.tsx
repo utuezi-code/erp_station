@@ -39,7 +39,7 @@ export function CreditsClient({ stationId, pompistes, ventes, clientNoms = [] }:
   clientNoms?: string[];
 }) {
   const [saving, setSaving] = useState(false);
-  const [pompisteId, setPompisteId] = useState(pompistes[0]?.id ?? "");
+  const [pompisteId, setPompisteId] = useState("");
   const [clientNom, setClientNom] = useState("");
   const [encaisserVente, setEncaisserVente] = useState<Vente | null>(null);
   const [paidAmount, setPaidAmount] = useState("");
