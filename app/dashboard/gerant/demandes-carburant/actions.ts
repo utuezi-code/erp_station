@@ -103,9 +103,20 @@ export async function approuverDemande(id: string, unitPrice: number) {
     data: { status: "APPROUVEE", respondedAt: new Date(), respondedById: userId, miseADispoId: md.id },
   });
 
+  // Alerte pour le gérant
+  await db.alert.create({
+    data: {
+      stationId: demande.stationId,
+      type: "DEMANDE_CARBURANT_APPROUVEE",
+      level: "INFO",
+      message: `Demande ${demande.number} approuvée — ${qty.toLocaleString("fr-CI")} L de ${demande.fuel.name}. MD ${mdNumber} émise, livraison en cours.`,
+    },
+  });
+
   REVALIDATE.forEach((p) => revalidatePath(p));
   revalidatePath("/dashboard/approvisionnement/mises-a-disposition");
   revalidatePath("/dashboard/gerant/livraisons");
+  revalidatePath("/dashboard/alertes");
   return { success: true, mdNumber };
 }
 
@@ -123,6 +134,17 @@ export async function refuserDemande(id: string, raison: string) {
     data: { status: "REFUSEE", respondedAt: new Date(), respondedById: userId, refusRaison: raison || null },
   });
 
+  // Alerte pour le gérant
+  await db.alert.create({
+    data: {
+      stationId: demande.stationId,
+      type: "DEMANDE_CARBURANT_REFUSEE",
+      level: "ORANGE",
+      message: `Demande ${demande.number} refusée${raison ? ` — Motif : ${raison}` : ""}.`,
+    },
+  });
+
   REVALIDATE.forEach((p) => revalidatePath(p));
+  revalidatePath("/dashboard/alertes");
   return { success: true };
 }
