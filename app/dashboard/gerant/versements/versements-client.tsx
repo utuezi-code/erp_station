@@ -410,7 +410,7 @@ export function VersementsClientPage({ stationId, versements, bankAccounts, frai
 
       {/* ── Dialog : Déclarer versement ─────────────────────────────────────── */}
       <Dialog open={openVersement} onOpenChange={setOpenVersement}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>Déclarer un versement</DialogTitle></DialogHeader>
           <form onSubmit={handleVersementSubmit} className="space-y-4">
             <input type="hidden" name="stationId" value={stationId} />
