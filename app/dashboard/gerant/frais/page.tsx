@@ -18,10 +18,22 @@ export default async function FraisPage({
   const selectedDate = sp.date || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const date = new Date(selectedDate);
 
+  // Dépenses du jour sélectionné
   const frais = await db.fraisJournalier.findMany({
     where: { stationId, date },
     include: { user: { select: { name: true } } },
     orderBy: { createdAt: "asc" },
+  });
+
+  // Historique : 30 derniers jours
+  const since = new Date(now);
+  since.setDate(since.getDate() - 30);
+  since.setHours(0, 0, 0, 0);
+
+  const historique = await db.fraisJournalier.findMany({
+    where: { stationId, date: { gte: since } },
+    include: { user: { select: { name: true } } },
+    orderBy: [{ date: "desc" }, { createdAt: "asc" }],
   });
 
   return (
@@ -34,6 +46,7 @@ export default async function FraisPage({
         stationId={stationId}
         selectedDate={selectedDate}
         frais={serialize(frais)}
+        historique={serialize(historique)}
       />
     </div>
   );
