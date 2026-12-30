@@ -63,7 +63,7 @@ export function FraisClient({ stationId, selectedDate, frais }: {
     setSaving(true);
     try {
       await saveFrais(fd);
-      toast.success("Frais enregistré.");
+      toast.success("Dépense enregistrée.");
       (e.target as HTMLFormElement).reset();
       setType("CONTRE_PLEIN");
     } catch (err: any) {
@@ -74,11 +74,11 @@ export function FraisClient({ stationId, selectedDate, frais }: {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer ce frais ?")) return;
+    if (!confirm("Supprimer cette dépense ?")) return;
     setDeleting(id);
     try {
       await deleteFrais(id);
-      toast.success("Frais supprimé.");
+      toast.success("Dépense supprimée.");
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -104,7 +104,7 @@ export function FraisClient({ stationId, selectedDate, frais }: {
 
       {/* Add form */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 mb-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">Ajouter un frais</h2>
+        <h2 className="text-sm font-semibold text-slate-800 mb-4">Ajouter une dépense</h2>
         <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Type</label>
@@ -137,14 +137,14 @@ export function FraisClient({ stationId, selectedDate, frais }: {
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-50 flex items-center justify-between">
           <span className="text-sm font-semibold text-slate-800">
-            Frais du {new Date(selectedDate + "T12:00:00").toLocaleDateString("fr-CI", { day: "2-digit", month: "long", year: "numeric" })}
+            Dépenses du {new Date(selectedDate + "T12:00:00").toLocaleDateString("fr-CI", { day: "2-digit", month: "long", year: "numeric" })}
           </span>
           {frais.length > 0 && (
             <span className="text-sm font-bold text-red-600">{fmt(total)} FCFA</span>
           )}
         </div>
         {frais.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-8">Aucun frais pour cette date.</p>
+          <p className="text-sm text-gray-400 text-center py-8">Aucune dépense pour cette date.</p>
         ) : (
           <div className="divide-y divide-slate-50">
             {frais.map((f) => (
@@ -171,7 +171,7 @@ export function FraisClient({ stationId, selectedDate, frais }: {
               </div>
             ))}
             <div className="px-5 py-3 bg-red-50 flex items-center justify-between">
-              <span className="text-xs font-bold text-red-700 uppercase tracking-wide">Total frais du jour</span>
+              <span className="text-xs font-bold text-red-700 uppercase tracking-wide">Total dépenses du jour</span>
               <span className="text-base font-bold text-red-700 tabular-nums">{fmt(total)} FCFA</span>
             </div>
           </div>

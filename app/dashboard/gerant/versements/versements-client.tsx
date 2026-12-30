@@ -147,7 +147,7 @@ export function VersementsClientPage({ stationId, versements, bankAccounts, frai
   async function handleDeleteFrais(id: string) {
     const result = await deleteFrais(id);
     if (result.success) {
-      toast.success("Frais supprimé.");
+      toast.success("Dépense supprimée.");
       router.refresh();
     } else {
       toast.error(result.error || "Erreur.");
@@ -208,7 +208,7 @@ export function VersementsClientPage({ stationId, versements, bankAccounts, frai
               <tr className="border-b border-slate-50 text-[11px] text-slate-400 uppercase tracking-wide">
                 <th className="text-left px-4 py-2 font-semibold">Date</th>
                 <th className="text-right px-4 py-2 font-semibold">CA</th>
-                <th className="text-right px-4 py-2 font-semibold">Frais</th>
+                <th className="text-right px-4 py-2 font-semibold">Dépenses</th>
                 <th className="text-right px-4 py-2 font-semibold">RAV</th>
                 <th className="text-right px-4 py-2 font-semibold">Versé</th>
                 <th className="text-right px-4 py-2 font-semibold">Écart</th>
@@ -272,7 +272,7 @@ export function VersementsClientPage({ stationId, versements, bankAccounts, frai
                         <td colSpan={7} className="px-8 pb-3 pt-1">
                           {dayFrais.length > 0 && (
                             <div className="space-y-1">
-                              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1">Frais déductibles</p>
+                              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide mb-1">Dépenses déductibles</p>
                               {dayFrais.map((f) => (
                                 <div key={f.id} className="flex items-center justify-between text-xs bg-orange-50 rounded-lg px-3 py-1.5">
                                   <span className="text-orange-600 font-medium">{FRAIS_LABELS[f.type]}</span>

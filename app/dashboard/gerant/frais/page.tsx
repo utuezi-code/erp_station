@@ -27,7 +27,7 @@ export default async function FraisPage({
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Frais journaliers</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Dépenses journalières</h1>
         <p className="text-gray-500 mt-1">Saisissez les charges du jour — elles apparaissent automatiquement dans le formulaire de versement.</p>
       </div>
       <FraisClient

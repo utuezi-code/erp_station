@@ -243,11 +243,11 @@ export default async function DirectionFinancierePage() {
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-50">
-          {/* Frais journaliers par type */}
+          {/* Dépenses journalières par type */}
           <div className="p-5">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Frais des stations</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Dépenses des stations</p>
             {fraisMonth.length === 0 ? (
-              <p className="text-xs text-gray-400 py-4 text-center">Aucun frais enregistré ce mois.</p>
+              <p className="text-xs text-gray-400 py-4 text-center">Aucune dépense enregistrée ce mois.</p>
             ) : (
               <div className="space-y-2">
                 {fraisMonth.map((r) => (
@@ -257,7 +257,7 @@ export default async function DirectionFinancierePage() {
                   </div>
                 ))}
                 <div className="flex items-center justify-between py-1.5 px-3 bg-red-50 rounded-lg border border-red-100">
-                  <span className="text-xs font-semibold text-red-700">Sous-total frais</span>
+                  <span className="text-xs font-semibold text-red-700">Sous-total dépenses</span>
                   <span className="text-xs font-bold text-red-700 tabular-nums">{fmt(totalFrais)} FCFA</span>
                 </div>
               </div>
