@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { updateMDStatus } from "../actions";
 import { toast } from "sonner";
 
@@ -120,7 +121,15 @@ export function MDClient({ mds, fuels, stations, isGerant }: Props) {
                     <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${cfg.color}`}>{cfg.label}</span>
                   </td>
                   <td className="px-5 py-3">
-                    {cfg.next && (
+                    {cfg.next && isGerant && md.status === "EMISE" ? (
+                      // Le gérant passe par la page Livraisons pour saisir les infos réelles
+                      <Link
+                        href="/dashboard/gerant/livraisons"
+                        className="text-xs px-3 py-1.5 bg-gray-900 text-white rounded-lg hover:bg-gray-700 whitespace-nowrap inline-block"
+                      >
+                        Confirmer réception →
+                      </Link>
+                    ) : cfg.next && !isGerant ? (
                       <button
                         onClick={() => handleNext(md)}
                         disabled={loading === md.id}
@@ -128,7 +137,7 @@ export function MDClient({ mds, fuels, stations, isGerant }: Props) {
                       >
                         {loading === md.id ? "…" : cfg.nextLabel}
                       </button>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               );
